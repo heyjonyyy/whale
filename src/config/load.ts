@@ -126,7 +126,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     live,
     killSwitch: env.KILL_SWITCH === "1" || env.KILL_SWITCH === "true",
-    port: intEnv(env, "PORT", 8080),
+    host: env.HOST || "127.0.0.1",
+    port: intEnv(env, "PORT", 8788),
     maxUsdPerTrade: capEnv(env, "MAX_USD_PER_TRADE"),
     dailyUsdCap: capEnv(env, "DAILY_USD_CAP"),
     maxSlippageBps,

@@ -242,10 +242,11 @@ Nothing creates signing jobs while hosted live is closed. `enqueueJob` is what t
 `EXECUTOR_AUTH_TOKEN` is required and must be at least 16 characters.
 
 ```bash
-export PORT=8788
 export EXECUTOR_AUTH_TOKEN='a token of at least 16 characters'
 pnpm run start:executor
 ```
+
+The executor listens on `127.0.0.1:8788` by default, the address `.mcp.json` uses. `HOST` and `PORT` change it. The Docker image sets `HOST=0.0.0.0` and `PORT=8080`, so a container stays reachable on its private network.
 
 `GET /health` returns `{"ok":true}`. `GET /status` with that bearer returns the public config, including `live`. With `WHALE_BROADCAST` unset, `live` is false.
 
