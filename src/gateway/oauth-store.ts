@@ -1,8 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type pg from "pg";
 import { audit, inTransaction } from "./accounts.js";
-import { secretHash } from "./agents.js";
-import type { AgentLimits } from "./policy.js";
+import { insertAgent, secretHash, type NewAgent } from "./agents.js";
 import type { OAuthClient } from "./oauth-clients.js";
 
 export const REQUEST_TTL_MS = 15 * 60 * 1000;
@@ -77,35 +76,37 @@ export async function denyRequest(pool: pg.Pool, id: string, issuer: string, now
   return request ? withParams(request.redirect_uri, { error: "access_denied", state: request.state, iss: issuer }) : null;
 }
 
+// Every OAuth grant, by code or by device, makes its agent here, so both record the same connection.
+export async function connectAgent(client: pg.PoolClient, input: NewAgent & { clientId: string; clientName: string }): Promise<string | { refused: "wallet_frozen" }> {
+  const agentId = await insertAgent(client, { ...input, oauthClientId: input.clientId });
+  if (typeof agentId !== "string") return agentId;
+  await audit(client, { accountId: input.accountId, walletId: input.walletId, agentId, actor: "user", action: "agent.connected", detail: { client: input.clientName, limits: input.limits } });
+  return agentId;
+}
+
 // Approval creates the agent this client acts as, and a single-use code bound to the request's client, redirect,
 // PKCE challenge, and resource.
 export async function approveRequest(
   pool: pg.Pool,
-  input: { requestId: string; accountId: string; walletId: string; name: string; limits: AgentLimits; issuer: string },
+  input: NewAgent & { requestId: string; issuer: string },
   now = Date.now(),
 ): Promise<string | null | { refused: "wallet_frozen" }> {
   return inTransaction(pool, async (client) => {
     const request = await pendingRequest(client, input.requestId, now, true);
     if (!request) return null;
-    const wallet = await client.query<{ status: string }>("SELECT status FROM wallets WHERE id = $1 AND account_id = $2 FOR UPDATE", [input.walletId, input.accountId]);
-    if (wallet.rows[0]?.status === "frozen") return { refused: "wallet_frozen" as const };
-    const agent = await client.query<{ id: string }>(
-      "INSERT INTO agents (account_id, wallet_id, name, limits, oauth_client_id) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-      [input.accountId, input.walletId, input.name, JSON.stringify(input.limits), request.clientId],
-    );
-    const agentId = agent.rows[0]?.id as string;
+    const agentId = await connectAgent(client, { ...input, clientId: request.clientId, clientName: request.clientName });
+    if (typeof agentId !== "string") return agentId;
     const code = random();
     await client.query(
       "INSERT INTO oauth_codes (code_hash, request_id, client_id, agent_id, redirect_uri, code_challenge, resource, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
       [secretHash(code), request.id, request.clientId, agentId, request.redirectUri, request.codeChallenge, request.resource, new Date(now + CODE_TTL_MS)],
     );
     await client.query("UPDATE oauth_requests SET decided_at = $2 WHERE id = $1", [request.id, new Date(now)]);
-    await audit(client, { accountId: input.accountId, walletId: input.walletId, agentId, actor: "user", action: "agent.connected", detail: { client: request.clientName, limits: input.limits } });
     return withParams(request.redirectUri, { code, state: request.state, iss: input.issuer });
   });
 }
 
-async function issuePair(client: pg.PoolClient, agentId: string, audience: string, now: number): Promise<TokenPair> {
+export async function issuePair(client: pg.PoolClient, agentId: string, audience: string, now: number): Promise<TokenPair> {
   const accessId = randomBytes(8).toString("hex");
   const refreshId = randomBytes(8).toString("hex");
   const accessSecret = random();
@@ -118,7 +119,7 @@ async function issuePair(client: pg.PoolClient, agentId: string, audience: strin
   return { access_token: `wat_${accessId}_${accessSecret}`, token_type: "Bearer", expires_in: ACCESS_TTL_MS / 1000, refresh_token: `wrt_${refreshId}_${refreshSecret}`, scope: "wallet" };
 }
 
-async function revokeOAuthCredentials(client: pg.Pool | pg.PoolClient, agentId: string): Promise<void> {
+export async function revokeOAuthCredentials(client: pg.Pool | pg.PoolClient, agentId: string): Promise<void> {
   await client.query("UPDATE agent_credentials SET revoked_at = now() WHERE agent_id = $1 AND kind <> 'api_key' AND revoked_at IS NULL", [agentId]);
 }
 

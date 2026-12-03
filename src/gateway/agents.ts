@@ -39,20 +39,23 @@ export async function issueApiKey(client: pg.ClientBase, agentId: string): Promi
   throw new Error("no free API key id");
 }
 
-export async function createAgent(
-  pool: pg.Pool,
-  input: { accountId: string; walletId: string; name: string; limits: AgentLimits },
-): Promise<{ agentId: string; apiKey: string } | { refused: "wallet_frozen" }> {
+export type NewAgent = { accountId: string; walletId: string; name: string; limits: AgentLimits };
+
+// Every agent, keyed or OAuth, is made under a lock on its wallet, so a freeze that lands first refuses it.
+export async function insertAgent(client: pg.ClientBase, input: NewAgent & { oauthClientId: string | null }): Promise<string | { refused: "wallet_frozen" }> {
+  const wallet = await client.query<{ status: string }>("SELECT status FROM wallets WHERE id = $1 AND account_id = $2 FOR UPDATE", [input.walletId, input.accountId]);
+  if (wallet.rows[0]?.status === "frozen") return { refused: "wallet_frozen" };
+  const agent = await client.query<{ id: string }>(
+    "INSERT INTO agents (account_id, wallet_id, name, limits, oauth_client_id) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [input.accountId, input.walletId, input.name, JSON.stringify(input.limits), input.oauthClientId],
+  );
+  return agent.rows[0]?.id as string;
+}
+
+export async function createAgent(pool: pg.Pool, input: NewAgent): Promise<{ agentId: string; apiKey: string } | { refused: "wallet_frozen" }> {
   return inTransaction(pool, async (client) => {
-    const wallet = await client.query<{ status: string }>("SELECT status FROM wallets WHERE id = $1 AND account_id = $2 FOR UPDATE", [input.walletId, input.accountId]);
-    if (wallet.rows[0]?.status === "frozen") return { refused: "wallet_frozen" };
-    const agent = await client.query<{ id: string }>("INSERT INTO agents (account_id, wallet_id, name, limits) VALUES ($1, $2, $3, $4) RETURNING id", [
-      input.accountId,
-      input.walletId,
-      input.name,
-      JSON.stringify(input.limits),
-    ]);
-    const agentId = agent.rows[0]?.id as string;
+    const agentId = await insertAgent(client, { ...input, oauthClientId: null });
+    if (typeof agentId !== "string") return agentId;
     const apiKey = await issueApiKey(client, agentId);
     await audit(client, { accountId: input.accountId, walletId: input.walletId, agentId, actor: "user", action: "agent.created", detail: { name: input.name, limits: input.limits } });
     return { agentId, apiKey };
