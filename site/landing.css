@@ -39,6 +39,7 @@
 .hero-art img {
   width: 100%;
   height: auto;
+  filter: invert(var(--invert));
 }
 
 .badge {
@@ -301,6 +302,7 @@
 }
 
 .glyph-dot {
+  display: block;
   --art: 36px;
   --dot-size: 20px;
   --dot-at: 14px;
@@ -360,14 +362,16 @@
   position: relative;
   display: grid;
   grid-template-columns: 52px 1fr auto;
+  grid-template-areas: "mark name arrow" "mark sub arrow";
   align-items: center;
-  gap: 16px;
+  gap: 0 16px;
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 24px;
 }
 
 .host-mark {
+  grid-area: mark;
   position: relative;
   width: 52px;
   height: 52px;
@@ -393,12 +397,16 @@
 }
 
 .host-name {
+  grid-area: name;
+  align-self: end;
   font-size: 20px;
   font-weight: 300;
+  white-space: nowrap;
 }
 
 .host-sub {
-  display: block;
+  grid-area: sub;
+  align-self: start;
   margin-top: 4px;
   font-family: var(--mono);
   font-size: 11px;
@@ -407,6 +415,7 @@
 }
 
 .host-card .arrow {
+  grid-area: arrow;
   width: 18px;
   height: 18px;
 }
@@ -489,6 +498,10 @@
 .safety-more .icon {
   width: 16px;
   height: 16px;
+}
+
+.contribute {
+  padding-block: 96px;
 }
 
 .contribute-grid {
@@ -600,12 +613,6 @@
   height: 18px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .hero-art img {
-    filter: invert(1);
-  }
-}
-
 @media (min-width: 720px) {
   .actions {
     display: flex;
@@ -712,13 +719,14 @@
 
   .hero-art img {
     position: absolute;
-    left: -35px;
-    top: 84px;
-    width: 570px;
+    left: -30px;
+    top: 50px;
+    width: 560px;
     max-width: none;
   }
 
-  .section {
+  .section,
+  .contribute {
     padding-block: 180px;
   }
 
@@ -825,7 +833,8 @@
 
   .host-card {
     grid-template-columns: 1fr auto;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas: "mark mark" "name arrow" "sub sub";
     align-items: center;
     gap: 0 10px;
     height: 360px;
@@ -834,7 +843,6 @@
   }
 
   .host-mark {
-    grid-column: 1 / -1;
     align-self: start;
     width: 96px;
     height: 96px;
@@ -863,8 +871,7 @@
   }
 
   .host-card .arrow {
-    align-self: start;
-    margin-top: 8px;
+    align-self: center;
   }
 
   .safety {

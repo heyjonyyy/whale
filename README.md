@@ -4,6 +4,8 @@ Whale is a multichain wallet for AI agents. Grok, Claude, Hermes, and other host
 
 Fast swaps and bridges across EVM and Solana are the product. Signing stays on the lowest-latency path that the policy allows. Dry-run is the default. This package does not broadcast a mainnet transaction on its own.
 
+Support the project on Ko-fi: https://ko-fi.com/jesuisjony
+
 ## Architecture
 
 The public shape is `WalletCommand` in `src/commands.ts`. An `Asset` names a chain, a chain key, an address, a symbol, and decimals. Amounts at the boundary are smallest-unit strings.
