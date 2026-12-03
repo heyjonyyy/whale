@@ -135,7 +135,7 @@ test("a local 10 USD ETH sell or BTC buy under MAX_USD_PER_TRADE 10 is refused i
   const info = await hyperliquidInfo();
   const queue = await startSignerQueue({ token: TOKEN, port: 0, answerTimeoutMs: 1_000 });
   try {
-    const send = localSender({ HYPERLIQUID_API_URL: info.url, MAX_USD_PER_TRADE: "10", DAILY_USD_CAP: "25" }, queue, { evmAddress: evm.address, solanaAddress: solana, token: TOKEN, port: 0, answerTimeoutMs: 1_000, bitcoinPublicKey: null });
+    const send = localSender({ HYPERLIQUID_API_URL: info.url, MAX_USD_PER_TRADE: "10", DAILY_USD_CAP: "25", MAX_PERP_LEVERAGE: "3" }, queue, { evmAddress: evm.address, solanaAddress: solana, token: TOKEN, port: 0, answerTimeoutMs: 1_000, bitcoinPublicKey: null });
     const cases = [
       [{ kind: "perp", coin: "ETH", side: "sell", notionalUsd: 10, slippageBps: 50 }, "hyperliquid perp order rounds to 9.92 USD, under the 10 USD minimum"],
       [{ kind: "perp", coin: "BTC", side: "buy", notionalUsd: 10, slippageBps: 50 }, "hyperliquid perp order rounds to 9.1 USD, under the 10 USD minimum"],

@@ -24,6 +24,13 @@ test("the example signer policy lists the Jupiter program the app signs for", ()
   assert.deepEqual(policy.solana.programs, [JUPITER_PROGRAM_ID]);
 });
 
+test("the example signer policy sets the hypercore leverage ceiling its vectors refuse above, since whale-signer has no default", () => {
+  const policy = JSON.parse(readFileSync(new URL("../../signer/vectors/policy.json", import.meta.url), "utf8")) as { hypercore: { maxLeverage?: number } };
+  const vectors = JSON.parse(readFileSync(new URL("../../signer/vectors/hypercore.json", import.meta.url), "utf8")) as { cases: { expect: string; reason?: string }[] };
+  assert.equal(policy.hypercore.maxLeverage, 3);
+  assert.ok(vectors.cases.some((entry) => entry.expect === "refused" && entry.reason?.includes("leverage 4 is outside 1 to 3")));
+});
+
 test("the self-hosted signer names the same EVM chains and L1 fee budgets as the app's chain table", () => {
   const signer = JSON.parse(readFileSync(new URL("../../signer/vectors/chains.json", import.meta.url), "utf8")) as unknown;
   assert.deepEqual(signer, signerChainTable(), "run node signer/vectors/generate.mjs after a chain table change");

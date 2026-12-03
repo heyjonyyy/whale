@@ -15,7 +15,7 @@ const TOKEN = "t".repeat(40);
 const EVM_KEY = `0x${"11".repeat(32)}` as Hex;
 const OTHER_KEY = `0x${"22".repeat(32)}` as Hex;
 const evm = privateKeyToAccount(EVM_KEY);
-const PERP_CAP = { MAX_USD_PER_TRADE: "12", DAILY_USD_CAP: "50" };
+const PERP_CAP = { MAX_USD_PER_TRADE: "12", DAILY_USD_CAP: "50", MAX_PERP_LEVERAGE: "3" };
 const solana = Keypair.fromSeed(new Uint8Array(32).fill(3)).publicKey.toBase58();
 
 type Job = { id: string; kind: string; payload: { network: string; nonce: number; action: HyperliquidAction | WithdrawAction } };

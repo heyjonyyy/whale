@@ -49,7 +49,7 @@ test("live mode is off unless the flag is the exact string true", () => {
   assert.equal(dry.live, false);
   assert.equal(dry.maxUsdPerTrade, null);
   assert.equal(dry.dailyUsdCap, null);
-  assert.equal(dry.maxLeverage, 3);
+  assert.equal(dry.maxLeverage, null);
   assert.equal(loadConfig({ WHALE_BROADCAST: "false" } as NodeJS.ProcessEnv).live, false);
   const live = loadConfig({ WHALE_BROADCAST: "true" } as NodeJS.ProcessEnv);
   assert.equal(live.live, true);

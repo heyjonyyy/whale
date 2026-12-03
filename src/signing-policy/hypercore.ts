@@ -4,7 +4,7 @@ const SPOT_ASSETS = 10_000;
 const BUILDER_ASSETS = 100_000;
 const WITHDRAW_FIELDS = ["type", "hyperliquidChain", "signatureChainId", "destination", "amount", "time"];
 
-export type HypercoreLimits = { maxLeverage: number; maxOrderUsd: number | null; sellLimits: Readonly<Record<string, bigint>> };
+export type HypercoreLimits = { maxLeverage: number | null; maxOrderUsd: number | null; sellLimits: Readonly<Record<string, bigint>> };
 export type HypercoreWithdrawPolicy = { owner: string; withdrawAllowlist: readonly string[]; maxWithdrawUsd: number; isMainnet: boolean };
 
 export function hypercoreSellKey(asset: number): string {
@@ -33,12 +33,13 @@ function sizeUnits(size: string): bigint {
   return BigInt(whole + fraction.padEnd(8, "0"));
 }
 
-function orderNotional(order: unknown, sold: Map<string, bigint>): number {
+function orderNotional(order: unknown, sold: Map<string, bigint>, maxLeverage: number | null): number {
   const row = exactly(order, ["a", "b", "p", "s", "r", "t"], "order");
   const limit = exactly(exactly(row.t, ["limit"], "order").limit, ["tif"], "order");
   if (limit.tif !== "Ioc") refuse("only immediate-or-cancel limit orders are signed");
   if (!Number.isSafeInteger(row.a) || (row.a as number) < 0) refuse("order asset is not an index");
   if ((row.a as number) >= BUILDER_ASSETS) refuse("builder-deployed perps are not signed");
+  if ((row.a as number) < SPOT_ASSETS && maxLeverage === null) refuse("MAX_PERP_LEVERAGE is not set");
   if (typeof row.b !== "boolean" || typeof row.r !== "boolean") refuse("order side or reduce-only is not a boolean");
   const notional = wireNumber(row.p, "order price") * wireNumber(row.s, "order size");
   if (!row.b) {
@@ -59,7 +60,7 @@ export function assertHyperliquidSigning(action: { type: string }, limits: Hyper
     if (row.grouping !== "na") refuse("order grouping is not na");
     if (!Array.isArray(row.orders) || row.orders.length === 0) refuse("order action has no orders");
     const sold = new Map<string, bigint>();
-    const notional = row.orders.reduce((sum: number, order: unknown) => sum + orderNotional(order, sold), 0);
+    const notional = row.orders.reduce((sum: number, order: unknown) => sum + orderNotional(order, sold, limits.maxLeverage), 0);
     for (const [key, units] of sold) {
       const limit = limits.sellLimits[key];
       if (limit === undefined) refuse(`no limit is set for ${key}`);
@@ -83,6 +84,7 @@ export function assertHyperliquidSigning(action: { type: string }, limits: Hyper
   if (!Number.isSafeInteger(row.asset)) refuse("leverage asset is not an index");
   if (row.isCross !== false) refuse("only isolated leverage is signed");
   if (!Number.isSafeInteger(row.leverage) || (row.leverage as number) < 1) refuse("leverage is not a whole number of at least 1");
+  if (limits.maxLeverage === null) refuse("MAX_PERP_LEVERAGE is not set");
   if ((row.leverage as number) > limits.maxLeverage) refuse(`leverage ${row.leverage as number} exceeds the ${limits.maxLeverage}x signing policy`);
 }
 
