@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SETTLERS, landedSend } from "./fixtures.js";
+import { CAPS, SETTLERS, landedSend } from "./fixtures.js";
 import { Keypair } from "@solana/web3.js";
 import { encodeFunctionData, erc20Abi } from "viem";
 import { resetProviderGuards } from "../src/aggregators.js";
@@ -85,7 +85,7 @@ function runtime(config: ReturnType<typeof loadConfig>, sends: string[], quote: 
 
 test("live mode does not send a token the screener denies", async () => {
   resetExecutorState();
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WHALE_BROADCAST: "true" });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WHALE_BROADCAST: "true" });
   const sends: string[] = [];
   const report = await execute(intent(), {
     ...runtime(config, sends, async () => ({ priceImpactPct: 0.2, feeUsd: 0.01, buyAmount: "10" })),
@@ -99,7 +99,7 @@ test("live mode does not send a token the screener denies", async () => {
 
 test("POST /execute uses live mode only when WHALE_BROADCAST is on and still does not send without a balance", async () => {
   resetExecutorState();
-  const config = loadConfig({
+  const config = loadConfig({ ...CAPS,
     EXECUTOR_AUTH_TOKEN: tokenAuth,
     RESOLVER_AUTH_TOKEN: "resolver-token-123456",
     WHALE_BROADCAST: "true",
@@ -126,7 +126,7 @@ test("/execute stays dry-run, a thrown quote is a generic 500, and plain text is
   resetExecutorState();
   const databaseUrl = "postgres://listing:s3cret-db@db.internal:5432/listing";
   const rpc = "https://rpc.example/v2/secret-rpc-key";
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456" });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456" });
   const sends: string[] = [];
   const app = await createExecutorApp(config, runtime(config, sends, async () => ({ priceImpactPct: 0.2, feeUsd: 0.01, buyAmount: "10" })), null, [databaseUrl, rpc], []);
   const denied = await app.inject({ method: "POST", url: "/execute", payload: intent() });
@@ -175,7 +175,7 @@ test("/execute stays dry-run, a thrown quote is a generic 500, and plain text is
 });
 
 test("WITHDRAW_ENABLED is closed and POST /withdraw is not registered", async () => {
-  const config = loadConfig({
+  const config = loadConfig({ ...CAPS,
     EXECUTOR_AUTH_TOKEN: tokenAuth,
     RESOLVER_AUTH_TOKEN: "resolver-token-123456",
     ADMIN_TOKEN: adminAuth,
@@ -195,7 +195,7 @@ test("WITHDRAW_ENABLED is closed and POST /withdraw is not registered", async ()
   assert.throws(() => assertBoot(config, "executor", { WITHDRAW_ENABLED: "false", OWNER_WITHDRAW_ADDRESSES: owner }), /WITHDRAW_ENABLED/);
   for (const value of ["true", "false", "1", ""]) {
     assert.throws(
-      () => loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WITHDRAW_ENABLED: value }),
+      () => loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WITHDRAW_ENABLED: value }),
       /WITHDRAW_ENABLED/,
     );
   }
@@ -223,7 +223,7 @@ test("two reservations that share a lock cannot both pass the daily cap", async 
 });
 
 test("a router allowed on one chain is denied on another, and a token sell cannot attach value", () => {
-  const config = loadConfig({ ROUTER_ALLOWLIST_JSON: JSON.stringify({ "8453": [router] }) });
+  const config = loadConfig({ ...CAPS, ROUTER_ALLOWLIST_JSON: JSON.stringify({ "8453": [router] }) });
   const base = {
     data: "0x" as const,
     settlers: [],
@@ -274,15 +274,15 @@ test("a router allowed on one chain is denied on another, and a token sell canno
 
 test("live mode pins aggregator hosts and private service URLs", () => {
   const live = { WHALE_BROADCAST: "true", DISABLED_CHAINS: "base,optimism,blast,scroll", EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS, KYBERSWAP_CLIENT_ID: "listing-trader-test" };
-  assert.throws(() => assertBoot(loadConfig({ ...live, JUPITER_API_BASE: "https://evil.example/swap/v1" }), "executor"), /pins jupiterBase/);
-  assert.throws(() => assertBoot(loadConfig({ ...live, RESOLVER_URL: "http://evil.example/alert" }), "executor"), /https or a railway.internal host/);
-  assert.doesNotThrow(() => assertBoot(loadConfig({ ...live, RESOLVER_URL: "http://resolver.railway.internal:8080" }), "executor"));
-  assert.doesNotThrow(() => assertLiveEdges(loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", RESOLVER_URL: "http://127.0.0.1:8080" }), {}));
+  assert.throws(() => assertBoot(loadConfig({ ...CAPS, ...live, JUPITER_API_BASE: "https://evil.example/swap/v1" }), "executor"), /pins jupiterBase/);
+  assert.throws(() => assertBoot(loadConfig({ ...CAPS, ...live, RESOLVER_URL: "http://evil.example/alert" }), "executor"), /https or a railway.internal host/);
+  assert.doesNotThrow(() => assertBoot(loadConfig({ ...CAPS, ...live, RESOLVER_URL: "http://resolver.railway.internal:8080" }), "executor"));
+  assert.doesNotThrow(() => assertLiveEdges(loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", RESOLVER_URL: "http://127.0.0.1:8080" }), {}));
 });
 
 test("the kill switch skips a live buy and a missing balance read does not trade", async () => {
   resetExecutorState();
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WHALE_BROADCAST: "true", RESOLVER_URL: "http://resolver.railway.internal:8080" });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", WHALE_BROADCAST: "true", RESOLVER_URL: "http://resolver.railway.internal:8080" });
   const sends: string[] = [];
   const stopped = await execute(intent(), { ...runtime(config, sends, async () => ({ priceImpactPct: 0.2, feeUsd: 0.01, buyAmount: "10" })), killSwitchEnabled: async () => true });
   assert.equal(stopped.decision, "skipped");
@@ -311,7 +311,7 @@ test("keystore headers are authenticated, buffers zero, and the passphrase promp
   zeroLoadedSecrets();
   assert.equal(secret.reveal(), "");
   const env = { KEYSTORE_PASSPHRASE: "correct horse battery", ALLOW_LOCAL_SIGNER: "true" };
-  assert.throws(() => loadManagedSigner(env, loadConfig({ WHALE_BROADCAST: "true", ALLOW_LOCAL_SIGNER: "true", EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456" })), /refuses raw key material in KEYSTORE_PASSPHRASE/);
+  assert.throws(() => loadManagedSigner(env, loadConfig({ ...CAPS, WHALE_BROADCAST: "true", ALLOW_LOCAL_SIGNER: "true", EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456" })), /refuses raw key material in KEYSTORE_PASSPHRASE/);
   assert.equal(env.KEYSTORE_PASSPHRASE, undefined);
   let written = "";
   const listeners = new Set<(chunk: Buffer) => void>();
@@ -353,7 +353,7 @@ test("the image digest is pinned and jayson can load its json parser", () => {
 
 test("jupiter quotes with the slippage left after impact and refuses a quote without a minimum", async () => {
   resetProviderGuards();
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", SOLANA_RPC_URL: "http://127.0.0.1:9", MAX_SLIPPAGE_BPS: "100" });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: tokenAuth, RESOLVER_AUTH_TOKEN: "resolver-token-123456", SOLANA_RPC_URL: "http://127.0.0.1:9", MAX_SLIPPAGE_BPS: "100" });
   const quotes: string[] = [];
   const swaps: string[] = [];
   const signer: TransactionSigner = {
@@ -400,29 +400,29 @@ test("jupiter quotes with the slippage left after impact and refuses a quote wit
 });
 
 test("loadConfig throws when LISTING_TRADER_LIVE is set", () => {
-  assert.throws(() => loadConfig({ LISTING_TRADER_LIVE: "true" }), /LISTING_TRADER_LIVE/);
-  assert.throws(() => loadConfig({ LISTING_TRADER_LIVE: "false" }), /LISTING_TRADER_LIVE/);
+  assert.throws(() => loadConfig({ ...CAPS, LISTING_TRADER_LIVE: "true" }), /LISTING_TRADER_LIVE/);
+  assert.throws(() => loadConfig({ ...CAPS, LISTING_TRADER_LIVE: "false" }), /LISTING_TRADER_LIVE/);
 });
 
 test("EVM fee limits default per chain and accept only whole-number overrides for EVM chains", () => {
-  assert.deepEqual(loadConfig({}).evmFeeLimits, DEFAULT_EVM_FEE_LIMITS);
-  const tuned = loadConfig({ EVM_FEE_LIMITS_JSON: JSON.stringify({ "137": { maxGas: "2000000", maxFeePerGas: "2000000000000" } }) }).evmFeeLimits;
+  assert.deepEqual(loadConfig({ ...CAPS }).evmFeeLimits, DEFAULT_EVM_FEE_LIMITS);
+  const tuned = loadConfig({ ...CAPS, EVM_FEE_LIMITS_JSON: JSON.stringify({ "137": { maxGas: "2000000", maxFeePerGas: "2000000000000" } }) }).evmFeeLimits;
   assert.deepEqual(tuned[137], { maxGas: 2_000_000n, maxFeePerGas: 2_000_000_000_000n });
   assert.deepEqual(tuned[1], DEFAULT_EVM_FEE_LIMITS[1]);
   for (const bad of [{ "137": { maxGas: "1.5", maxFeePerGas: "1" } }, { "137": { maxGas: "0", maxFeePerGas: "1" } }, { "137": { maxGas: 2000000, maxFeePerGas: "1" } }, { "7": { maxGas: "1", maxFeePerGas: "1" } }, []]) {
-    assert.throws(() => loadConfig({ EVM_FEE_LIMITS_JSON: JSON.stringify(bad) }), /EVM_FEE_LIMITS_JSON/);
+    assert.throws(() => loadConfig({ ...CAPS, EVM_FEE_LIMITS_JSON: JSON.stringify(bad) }), /EVM_FEE_LIMITS_JSON/);
   }
 });
 
 test("LI.FI stays quote-only while facet calldata cannot be verified", () => {
-  assert.throws(() => loadConfig({ LIFI_LIVE: "true" }), /LIFI_LIVE is closed/);
-  assert.equal(loadConfig({ LIFI_LIVE: "false" }).lifiLive, false);
+  assert.throws(() => loadConfig({ ...CAPS, LIFI_LIVE: "true" }), /LIFI_LIVE is closed/);
+  assert.equal(loadConfig({ ...CAPS, LIFI_LIVE: "false" }).lifiLive, false);
 });
 
 test("loadConfig throws when STRATEGY_CAPS_JSON is set", () => {
   assert.throws(
-    () => loadConfig({ STRATEGY_CAPS_JSON: JSON.stringify({ copy1: { dailyUsdCap: 50, maxUsdPerTrade: 10, token: "strategy-token-123456" } }) }),
+    () => loadConfig({ ...CAPS, STRATEGY_CAPS_JSON: JSON.stringify({ copy1: { dailyUsdCap: 50, maxUsdPerTrade: 10, token: "strategy-token-123456" } }) }),
     /STRATEGY_CAPS_JSON/,
   );
-  assert.throws(() => loadConfig({ STRATEGY_CAPS_JSON: "" }), /STRATEGY_CAPS_JSON/);
+  assert.throws(() => loadConfig({ ...CAPS, STRATEGY_CAPS_JSON: "" }), /STRATEGY_CAPS_JSON/);
 });

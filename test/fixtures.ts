@@ -18,6 +18,8 @@ export function hyperMarketAt(assetIndex: number, szDecimals = 2, coin = "TKN"):
   return async ({ market }) => ({ coin, market, assetIndex, szDecimals, maxLeverage: 5, midKey: coin });
 }
 
+export const CAPS = { MAX_USD_PER_TRADE: "5", DAILY_USD_CAP: "25" } as const;
+
 const ZERO = "0x0000000000000000000000000000000000000000";
 export const SETTLER = "0x5555555555555555555555555555555555555555";
 export const SETTLERS = JSON.stringify({ "8453": [SETTLER] });

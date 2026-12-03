@@ -11,10 +11,11 @@ import { execute, resetExecutorState, type ExecutorDeps, type SendRequest } from
 import { buildPairMap } from "../src/pairs.js";
 import { intentSchema } from "../src/schemas.js";
 import type { HyperliquidMarket, SwapIntent } from "../src/domain.js";
+import { CAPS } from "./fixtures.js";
 
 const WALLET_KEY = `0x${"11".repeat(32)}` as Hex;
 const material = { evm: null, solana: null, hyperliquid: new Secret(WALLET_KEY), evmAddress: null, solanaAddress: null };
-const signerFor = (env: Record<string, string>) => withPolicy(keystoreSigner(material), loadConfig(env));
+const signerFor = (env: Record<string, string>) => withPolicy(keystoreSigner(material), loadConfig({ ...CAPS, ...env }));
 
 type HypercoreVector = { name: string; job: { action: HyperliquidAction }; expect: "signed" | "refused"; reason?: string };
 const vectors = (name: string) => JSON.parse(readFileSync(new URL(`../../signer/vectors/${name}`, import.meta.url), "utf8")) as unknown;
@@ -27,17 +28,17 @@ test("the default config signs isolated 2x leverage and refuses 4x", async () =>
 });
 
 test("MAX_PERP_LEVERAGE sets the ceiling, and the old MAX_LEVERAGE name is refused", async () => {
-  assert.equal(loadConfig({}).maxLeverage, 3);
+  assert.equal(loadConfig({ ...CAPS }).maxLeverage, 3);
   await signerFor({ MAX_PERP_LEVERAGE: "5" }).signHyperliquid(buildLeverage(4, 5), 1, false);
   await assert.rejects(() => signerFor({ MAX_PERP_LEVERAGE: "1" }).signHyperliquid(buildLeverage(4, 2), 1, false), /leverage 2 exceeds the 1x signing policy/);
-  assert.throws(() => loadConfig({ MAX_LEVERAGE: "1" }), /^Error: MAX_LEVERAGE is renamed MAX_PERP_LEVERAGE$/);
-  assert.equal(loadConfig({ MAX_PERP_LEVERAGE: "50" }).maxLeverage, 50);
-  assert.throws(() => loadConfig({ MAX_PERP_LEVERAGE: "51" }), /^Error: MAX_PERP_LEVERAGE must be a whole number from 1 to 50$/);
+  assert.throws(() => loadConfig({ ...CAPS, MAX_LEVERAGE: "1" }), /^Error: MAX_LEVERAGE is renamed MAX_PERP_LEVERAGE$/);
+  assert.equal(loadConfig({ ...CAPS, MAX_PERP_LEVERAGE: "50" }).maxLeverage, 50);
+  assert.throws(() => loadConfig({ ...CAPS, MAX_PERP_LEVERAGE: "51" }), /^Error: MAX_PERP_LEVERAGE must be a whole number from 1 to 50$/);
 });
 
 test("the app policy and whale-signer agree on every leverage vector under the default ceiling", async () => {
   const policy = vectors("policy.json") as { hypercore: { maxLeverage: number } };
-  assert.equal(policy.hypercore.maxLeverage, loadConfig({}).maxLeverage);
+  assert.equal(policy.hypercore.maxLeverage, loadConfig({ ...CAPS }).maxLeverage);
   const cases = (vectors("hypercore.json") as { cases: HypercoreVector[] }).cases.filter((entry) => entry.job.action.type === "updateLeverage");
   assert.deepEqual(cases.map((entry) => [entry.job.action.type === "updateLeverage" && entry.job.action.leverage, entry.expect]), [[1, "signed"], [2, "signed"], [4, "refused"], [2, "signed"]]);
   for (const entry of cases) {
@@ -86,7 +87,7 @@ function perpIntent(coin: string, leverage: number | undefined, liquidityUsd = 1
     notionalUsd: 12,
     slippageBps: 50,
     leverage,
-    token: liquidityUsd < loadConfig({}).minLiquidityUsd ? hypercoreToken : solanaToken,
+    token: liquidityUsd < loadConfig({ ...CAPS }).minLiquidityUsd ? hypercoreToken : solanaToken,
     holdings: [{ symbol: "USDC", address: "usdc", amount: 20, usd: 20, native: false, decimals: 6, chainKey: "solana" }],
     hyperliquid: perp(coin),
     receivedAtMs: 0,
@@ -95,7 +96,7 @@ function perpIntent(coin: string, leverage: number | undefined, liquidityUsd = 1
 
 function perpDeps(mode: "dry_run" | "live", env: Record<string, string>, sent: SendRequest[], liquidityUsd = 100, account: Clearinghouse = accounts.flat): ExecutorDeps {
   return {
-    config: { ...loadConfig({ ...PERP_CAPS, ...env }), enabledChainKeys: new Set(["solana", "hypercore"]) },
+    config: { ...loadConfig({ ...CAPS, ...PERP_CAPS, ...env }), enabledChainKeys: new Set(["solana", "hypercore"]) },
     mode,
     liquidityOf: async () => liquidityUsd,
     spentTodayUsd: 0,
