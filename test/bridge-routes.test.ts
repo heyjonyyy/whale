@@ -149,10 +149,18 @@ test("a destination outside the owner allowlist or on a disabled chain is refuse
 
 test("an amount over the bridge cap is refused before any fetch", async () => {
   const { fetchImpl, calls } = stubFetch({ lifi, across, relay });
-  const result = await plan({ ...bridge({ chainKey: "arbitrum", address: owner }), amount: "100000000" }, fetchImpl);
+  const result = await plan({ ...bridge({ chainKey: "arbitrum", address: owner }), amount: "100000000" }, fetchImpl, { ...baseEnv, MAX_BRIDGE_USD: "25" });
   assert.equal(result.plan.kind, "skip");
   assert.match(result.plan.reason, /over the 25 USD bridge cap/);
   assert.equal(calls.length, 0);
+});
+
+test("with the bridge caps unset a dry run still plans and signs nothing", async () => {
+  const { fetchImpl } = stubFetch({ lifi, across, relay });
+  const { MAX_BRIDGE_FEE_BPS: _fee, ...uncapped } = baseEnv;
+  const result = await plan({ ...bridge({ chainKey: "arbitrum", address: owner }), amount: "100000000" }, fetchImpl, uncapped);
+  assert.equal(result.plan.kind, "would_send");
+  if (result.plan.kind === "would_send") assert.equal(result.plan.broadcast, false);
 });
 
 test("failing bridge quotes do not open the swap quote breaker for the same vendor", async () => {

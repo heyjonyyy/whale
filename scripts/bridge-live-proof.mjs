@@ -62,7 +62,7 @@ try {
   execFileSync("cargo", ["build", "--release", "--locked", "--quiet"], { cwd: path.join(root, "signer"), stdio: "inherit" });
   const keystore = path.join(work, "keystore.json");
   const owner = JSON.parse(execFileSync(signerBin, ["init", "--keystore", keystore], { env: passphrase }).toString()).evmAddress;
-  const config = loadConfig({ RPC_URL_8453: RPC, ENABLED_CHAINS: "base,arbitrum", ALLOW_HOT_APPROVAL: "true", TOKEN_SCREENING: "true", LIVE_LOOKUP_TIMEOUT_MS: "5000", BRIDGE_QUOTE_TIMEOUT_MS: "15000", MAX_BRIDGE_FEE_BPS: process.env.MAX_BRIDGE_FEE_BPS ?? "100" });
+  const config = loadConfig({ RPC_URL_8453: RPC, ENABLED_CHAINS: "base,arbitrum", ALLOW_HOT_APPROVAL: "true", TOKEN_SCREENING: "true", LIVE_LOOKUP_TIMEOUT_MS: "5000", BRIDGE_QUOTE_TIMEOUT_MS: "15000", MAX_BRIDGE_FEE_BPS: process.env.MAX_BRIDGE_FEE_BPS ?? "100", DAILY_BRIDGE_USD_CAP: "10" });
   const limit = config.evmFeeLimits[BASE];
   const policyFile = path.join(work, "policy.json");
   writeFileSync(

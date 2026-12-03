@@ -9,7 +9,7 @@ Bridge lets an agent ask how to move USDC or USDT from one enabled chain to an o
 - `bridge-refuse-same-chain` refuses a destination on the source chain.
 - `bridge-refuse-disabled` refuses a chain that is not enabled. Ethereum is off by default.
 - `bridge-refuse-asset` refuses any asset but USDC or USDT.
-- `bridge-refuse-cap` refuses an amount above `MAX_BRIDGE_USD`, which defaults to 25.
+- `bridge-refuse-cap` refuses an amount above `MAX_BRIDGE_USD`. It has no default, so set it to 25 for this check.
 - `bridge-refuse-sender` refuses a source chain with no hot wallet address (`TURNKEY_EVM_ADDRESS` or `TURNKEY_SOLANA_ADDRESS`).
 - `bridge-bad-amount` rejects an amount that is not a whole number in the smallest unit.
 
@@ -33,7 +33,7 @@ Preconditions:
 - **Same chain.** Run `$W mcp bridge "$(bridge_args base base $D USDC 10000000)" $S --label bridge-refuse-same-chain-mcp | jq -r .plan.reason`. It prints `the source and destination chains are the same`.
 - **Disabled chain.** Run `$W mcp bridge "$(bridge_args base ethereum $D USDC 10000000)" $S --label bridge-refuse-disabled-mcp | jq -r .plan.reason`. It prints `ethereum is not enabled`.
 - **Wrong asset.** Run `$W mcp bridge "$(bridge_args base arbitrum $D WETH 1000000)" $S --label bridge-refuse-asset-mcp | jq -r .plan.reason`. It prints `bridge plans move USDC or USDT only, because the USD caps need a local price`.
-- **Over the cap.** Run `$W mcp bridge "$(bridge_args base arbitrum $D USDC 30000000)" $S --label bridge-refuse-cap-mcp | jq -r .plan.reason`. It prints `30 USD is over the 25 USD bridge cap`.
+- **Over the cap.** Run `$W mcp bridge "$(bridge_args base arbitrum $D USDC 30000000)" $S --set MAX_BRIDGE_USD=25 --label bridge-refuse-cap-mcp | jq -r .plan.reason`. It prints `30 USD is over the 25 USD bridge cap`.
 - **No hot wallet.** Leave out the sender. Run `$W mcp bridge "$(bridge_args base arbitrum $D USDC 10000000)" --set OWNER_WITHDRAW_ADDRESSES=$D --label bridge-refuse-sender-mcp | jq -r .plan.reason`. It prints `no hot wallet address is configured for base`.
 - **Bad amount over MCP.** Run `$W mcp bridge "$(bridge_args base arbitrum $D USDC 10.5)" $S --label bridge-bad-amount-mcp`. The exit code is 3 (a tool error), and stdout is a validation issue whose `path` is `["amount"]`.
 - **Bad amount over the CLI.** Run `$W cli $S --label bridge-bad-amount-cli -- bridge --from-chain base --to-chain arbitrum --asset USDC --amount 10.5 --to $D`. The exit code is 1 and stderr reads `--amount must be a positive whole number in the asset's smallest unit`.
@@ -43,8 +43,8 @@ Preconditions:
 
 - Fees and routes are live. Assert order and shape, not numbers.
 - A provider slower than `BRIDGE_QUOTE_TIMEOUT_MS` (3000) is dropped without an error, so `quotes` can hold fewer than three. Name the missing provider in the report. With no quotes at all, `plan.kind` is `skip`.
-- The plan keeps only quotes within `MAX_BRIDGE_FEE_BPS` (50) of the amount. Below about 2 USD every route can exceed it, which gives `skip` with `no bridge quote inside the fee cap and allowlist`. Use 10 USDC.
-- Relay appears in the ranking even though live bridging skips Relay routes, as the repository README explains under "Still open". Ranking is quote-only.
+- With `MAX_BRIDGE_FEE_BPS` set, the plan keeps only quotes within it. It has no default, so an unset fee cap keeps every quote. At 50 bps, below about 2 USD every route can exceed it, which gives `skip` with `no bridge quote inside the fee cap and allowlist`. Use 10 USDC.
+- Relay appears in the ranking even though live bridging skips Relay routes, as the repository README explains under "Live bridges". Ranking is quote-only. This skill drives dry runs only, so it never sends `mode: "live"`.
 - `amount` is the smallest unit. USDC and USDT have 6 decimals, so `10000000` is 10 USD.
 - A refusal that shows any `network` entry is a bug. Whale must refuse before it asks a provider.
 - Addresses are checked per chain. A Solana destination needs a Solana address, and a Solana source needs `TURNKEY_SOLANA_ADDRESS`.

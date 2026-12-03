@@ -40,7 +40,7 @@ Repeat trades should not pay approve gas. The hot path does not sign `approve` u
 
 ## Bridges stay off the buy
 
-`POST /rebalance` plans a move of inventory. It does not broadcast, and nothing else in this service submits a bridge. Destinations must be in both `ownAddresses` and `OWNER_WITHDRAW_ADDRESSES`. Caps are `MAX_BRIDGE_USD` (25), `MAX_BRIDGE_FEE_BPS` (50), and `DAILY_BRIDGE_USD_CAP` (50).
+`POST /rebalance` plans a move of inventory. It does not broadcast, and nothing else in this service submits a bridge. The local MCP `bridge` tool signs one in `mode: "live"`, as the README describes. Destinations must be in both `ownAddresses` and `OWNER_WITHDRAW_ADDRESSES`. Caps are `MAX_BRIDGE_USD`, `MAX_BRIDGE_FEE_BPS`, and `DAILY_BRIDGE_USD_CAP`. None of them has a default. An unset cap does not limit a plan, and it refuses a live bridge.
 
 The `bridge` command fetches its own routes for USDC or USDT. The input is priced at one dollar per token. The fee is the input minus the quoted output, plus the source gas each provider reports. Provider USD totals are not trusted. A quote whose echoed input amount or recipient differs from the request is dropped.
 

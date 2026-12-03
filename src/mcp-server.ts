@@ -4,6 +4,9 @@ import { run, type WalletCommand } from "./commands.js";
 import type { LocalSend, LocalSendOutcome } from "./local-sends.js";
 import { perpOrderSchema } from "./local-perps.js";
 import { bridgeRequestSchema } from "./schemas.js";
+import { liveBridgeSchema } from "./local-bridge.js";
+
+const bridgeToolSchema = bridgeRequestSchema.extend({ idempotencyKey: z.string().min(1).max(200).optional(), mode: z.enum(["dry_run", "live"]).optional() });
 
 export type McpDeps = {
   executorUrl: string;
@@ -29,7 +32,7 @@ export const TOOLS = [
   { name: "wallet_status", description: "Read executor status. It shows the mode, the enabled chains, and the caps. It moves no money.", inputSchema: { type: "object", properties: {} } },
   { name: "quote", description: "Quote a swap. With no provider this skips and does not hit the network.", inputSchema: { type: "object", properties: { sell: assetSchema, buy: assetSchema, sellAmount: { type: "string" }, taker: { type: ["string", "null"] }, slippageBps: { type: "number" } }, required: ["sell", "buy", "sellAmount", "slippageBps"] } },
   { name: "swap", description: "Swap on one chain. The default dry_run quotes the best signable route and returns would_swap, or skipped with the reason, and signs nothing. mode live needs whale-signer: Whale sizes the trade from notionalUsd, checks its caps, builds and simulates the transaction, and asks whale-signer, whose refusal is final. With WHALE_BROADCAST off the signed job is reported and not sent.", inputSchema: { type: "object", properties: { idempotencyKey: { type: "string" }, sell: assetSchema, buy: assetSchema, sellAmount: { type: "string" }, slippageBps: { type: "number" }, mode: { type: "string", enum: ["dry_run", "live"] }, notionalUsd: { type: "number" } }, required: ["idempotencyKey", "sell", "buy", "sellAmount", "slippageBps"] } },
-  { name: "bridge", description: "Fetch bridge routes from LI.FI, Across, and Relay and rank them by fee. amount is in the asset's smallest unit. The destination must be an owner address on an enabled chain. The plan never broadcasts.", inputSchema: z.toJSONSchema(bridgeRequestSchema) },
+  { name: "bridge", description: "Bridge USDC or USDT between EVM chains to an owner address on an enabled chain. amount is in the asset's smallest unit. The default dry_run fetches routes from LI.FI, Across, and Relay, ranks them by fee, and signs nothing. mode live needs whale-signer and an idempotencyKey: Whale refuses it until MAX_USD_PER_TRADE, DAILY_USD_CAP, MAX_BRIDGE_USD, DAILY_BRIDGE_USD_CAP and MAX_BRIDGE_FEE_BPS are set, then takes the cheapest LI.FI or Across route inside them (Relay is quote-only), screens both tokens, reserves the spend, simulates, applies its signing policy, and asks whale-signer, whose refusal is final. With WHALE_BROADCAST off the signed transactions are reported and not sent.", inputSchema: z.toJSONSchema(bridgeToolSchema, { io: "input" }) },
   { name: "balance", description: "Read holdings for one chain and address. On Solana this includes SPL tokens. With no reader this fails.", inputSchema: { type: "object", properties: { chainKey: { type: "string" }, address: { type: "string" } }, required: ["chainKey", "address"] } },
   { name: "perp", description: "Trade a Hyperliquid perp with an immediate-or-cancel limit order sized from notionalUsd (in USD, not smallest units) at the mark price. coin is the perp's name in Hyperliquid's meta, such as ETH. side buy opens or grows a long, or reduces a short. side sell opens or grows a short, or reduces a long. The order is not reduce-only, so a sell larger than the long closes it and opens a short with the rest, and a buy larger than the short flips it long the same way. Hyperliquid refuses an order under 10 USD, so Whale refuses a notionalUsd under 10 before it signs, in dry_run too, and refuses every perp order while MAX_USD_PER_TRADE is under 10. It also refuses an order whose size, rounded down to the coin's lot size, is worth under 10 USD at the mark or at its slippage-capped limit. As guidance, not a guarantee, use a notionalUsd of 11 or more under a MAX_USD_PER_TRADE of 11 or more, and more for a coin with a coarse lot size such as BTC. The order trades on the account that whale-signer's key signs for. Whale reads the position in coin of HYPERLIQUID_ACCOUNT_ADDRESS, or of whale-signer's EVM address. When that address is another account, it first checks the key is an approved agent of it and refuses with hyperliquid agent is not approved otherwise. With no position it sets 1x isolated leverage before the order. With a position open, the order runs at that position's margin mode and leverage, cross included. When the position cannot be read, the order is skipped. It needs whale-signer (WHALE_SIGNER_KEYSTORE) in both modes. The default dry_run signs nothing and does not check HYPERCORE_SELL_LIMITS. In mode live Whale refuses every order until MAX_USD_PER_TRADE, DAILY_USD_CAP and MAX_PERP_LEVERAGE are set, then checks its caps and signing policy, and whale-signer's refusal is final. A live sell is refused unless HYPERCORE_SELL_LIMITS sets hypercore:perp:<asset>:sold. With WHALE_BROADCAST off the signed actions are reported and not sent.", inputSchema: z.toJSONSchema(perpOrderSchema, { io: "input" }) },
   { name: "perp_positions", description: "Read the Hyperliquid perp account from HYPERLIQUID_ACCOUNT_ADDRESS, or whale-signer's EVM address: account value, margin used, withdrawable, each position with side, size, entry, mark, liquidation price, unrealized PnL, leverage and funding, and the open orders. Each order has kind limit or trigger. A trigger order (stop, take profit, or trailing stop) carries orderType, triggerPx, triggerCondition and isMarket. triggerPx is null while a trailing stop waits for activation. A stop that has fired and still rests is a limit order. An order of unknown shape is listed in unreadableOrders with its oid, coin, orderType and the reason, so openOrders is complete only when unreadableOrders is empty. A trigger with isPositionTpsl true closes the whole position, so its size is \"entire position\". Take-profit and stop orders attached to a pending order are listed under that order in attached. Numbers are Hyperliquid's decimal strings in USD or coin units. Funding paid is positive. It moves no money.", inputSchema: { type: "object", properties: {} } },
@@ -59,7 +62,10 @@ function commandFrom(name: string, args: Record<string, unknown>, liveSigner: bo
     return { ...args, kind: "swap", mode: "live", notionalUsd: args.notionalUsd } as WalletCommand;
   }
   if (name === "swap") return { ...args, kind: "swap", mode: "dry_run" } as WalletCommand;
-  if (name === "bridge") return { kind: "bridge", ...bridgeRequestSchema.parse(args) };
+  if (name === "bridge") {
+    const { fromChainKey, destination, asset, amount } = bridgeToolSchema.parse(args);
+    return { kind: "bridge", fromChainKey, destination, asset, amount };
+  }
   if (name === "transfer") return { ...args, kind: name, mode: args.mode === "live" ? "live" : "dry_run" } as WalletCommand;
   if (name === "send_bitcoin") {
     const parsed = sendBitcoinArgs.parse(args);
@@ -76,6 +82,11 @@ export async function callTool(deps: McpDeps, name: string, args: Record<string,
   if (name === "perp") {
     const order = { kind: "perp" as const, ...perpOrderSchema.parse(args) };
     if (!deps.localSend) return { kind: "perp", status: "skipped", reason: "a perp order needs whale-signer. set WHALE_SIGNER_KEYSTORE and run whale-signer serve" };
+    return deps.localSend(order);
+  }
+  if (name === "bridge" && args.mode === "live") {
+    const order = { kind: "bridge" as const, ...liveBridgeSchema.parse(args) };
+    if (!deps.localSend) return { kind: "bridge", status: "skipped", reason: "a live bridge needs whale-signer. set WHALE_SIGNER_KEYSTORE and run whale-signer serve" };
     return deps.localSend(order);
   }
   const execute = deps.runCommand ?? run;

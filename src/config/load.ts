@@ -48,6 +48,14 @@ function leverageEnv(env: NodeJS.ProcessEnv): number | null {
   return value;
 }
 
+function bridgeFeeEnv(env: NodeJS.ProcessEnv): number | null {
+  const raw = env.MAX_BRIDGE_FEE_BPS;
+  if (raw === undefined || raw === "") return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0 || value > 10_000) throw new Error("MAX_BRIDGE_FEE_BPS must be a whole number of bps from 0 to 10000");
+  return value;
+}
+
 function enabledKeys(env: NodeJS.ProcessEnv): Set<string> {
   const disabled = new Set(
     (env.DISABLED_CHAINS ?? "")
@@ -183,9 +191,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     providerBudgetPerMinute: intEnv(env, "PROVIDER_BUDGET_PER_MINUTE", 30),
     providerFailureThreshold: intEnv(env, "PROVIDER_FAILURE_THRESHOLD", 3),
     providerOpenMs: intEnv(env, "PROVIDER_OPEN_MS", 30_000),
-    maxBridgeUsd: intEnv(env, "MAX_BRIDGE_USD", 25),
-    maxBridgeFeeBps: intEnv(env, "MAX_BRIDGE_FEE_BPS", 50),
-    dailyBridgeUsdCap: intEnv(env, "DAILY_BRIDGE_USD_CAP", 50),
+    maxBridgeUsd: capEnv(env, "MAX_BRIDGE_USD"),
+    maxBridgeFeeBps: bridgeFeeEnv(env),
+    dailyBridgeUsdCap: capEnv(env, "DAILY_BRIDGE_USD_CAP"),
     targetUsdcUsd: intEnv(env, "TARGET_USDC_USD", 20),
     targetNativeUsd: intEnv(env, "TARGET_NATIVE_USD", 2),
     executorAuthTokens: splitList(env.EXECUTOR_AUTH_TOKEN),

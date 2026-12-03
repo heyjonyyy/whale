@@ -55,9 +55,9 @@ export type AppConfig = LimitConfig & {
   providerBudgetPerMinute: number;
   providerFailureThreshold: number;
   providerOpenMs: number;
-  maxBridgeUsd: number;
-  maxBridgeFeeBps: number;
-  dailyBridgeUsdCap: number;
+  maxBridgeUsd: number | null;
+  maxBridgeFeeBps: number | null;
+  dailyBridgeUsdCap: number | null;
   targetUsdcUsd: number;
   targetNativeUsd: number;
   executorAuthTokens: string[];

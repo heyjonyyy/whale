@@ -6,14 +6,15 @@ import pg from "pg";
 import { decodeFunctionData, encodeFunctionData, erc20Abi, keccak256, pad, parseTransaction, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { BridgeCall } from "../src/aggregators/bridge.js";
-import { RELAY_QUOTE_ONLY, executeBridge, type BridgeDeps, type BridgeReads, type BridgeSpend } from "../src/bridge/execute.js";
+import { RELAY_QUOTE_ONLY, executeBridge, type BridgeDeps, type BridgeOrder, type BridgeReads, type BridgeSpend } from "../src/bridge/execute.js";
+import { liveBridge } from "../src/local-bridge.js";
 import { bridgeSpend } from "../src/bridge/spend.js";
 import type { BridgeStatus } from "../src/bridge/status.js";
 import { evmContext, type EvmReceipt, type EvmRpc, type SendIo } from "../src/broadcast/shared.js";
 import { loadConfig } from "../src/config.js";
 import { withPolicy, type TransactionSigner } from "../src/managed-signer.js";
 import { createNonceManager } from "../src/nonce.js";
-import type { BridgeProvider, BridgeRoute } from "../src/rebalance.js";
+import type { BridgeProvider, BridgeQuote, BridgeRoute } from "../src/rebalance.js";
 import { ACROSS_SPOKE_POOL_ABI, LIFI_ACROSS_ABI, bridgeTerms } from "../src/signing-policy.js";
 import { closeSpendPools, reconcileReserved, spendJournal } from "../src/spend.js";
 
@@ -128,6 +129,38 @@ function harness(options: { config?: typeof config; call?: BridgeCall | null; al
 }
 
 const order = (provider: BridgeProvider = "lifi") => ({ idempotencyKey: "k1", route, provider });
+
+test("with MAX_BRIDGE_FEE_BPS unset a bridge is refused before anything is screened, reserved, or signed", async () => {
+  let asked = 0;
+  const run = harness({ config: loadConfig({ RPC_URL_8453: "http://base.invalid", ENABLED_CHAINS: "base,arbitrum", ALLOW_HOT_APPROVAL: "true" }) });
+  const deps = { ...run.deps, screen: async () => ((asked += 1), "allow" as const), firm: async () => ((asked += 1), null) };
+  const result = await executeBridge(deps, order());
+  assert.deepEqual(result, { status: "skipped", reason: "MAX_BRIDGE_FEE_BPS is not set, so live bridges are refused" });
+  assert.equal(asked, 0);
+  assert.deepEqual(run.spend, []);
+  assert.deepEqual(run.raw, []);
+});
+
+test("a local live bridge takes the cheapest LI.FI or Across quote, skips Relay, and ends signed and unsent", async () => {
+  const run = harness();
+  const orders: BridgeOrder[] = [];
+  const env = { OWNER_WITHDRAW_ADDRESSES: OWN, ENABLED_CHAINS: "base,arbitrum", MAX_USD_PER_TRADE: "5", DAILY_USD_CAP: "10", MAX_BRIDGE_USD: "5", DAILY_BRIDGE_USD_CAP: "10", MAX_BRIDGE_FEE_BPS: "100" };
+  const destination = { chainKey: "arbitrum", address: OWN };
+  const quotes: BridgeQuote[] = [
+    { provider: "relay", feeUsd: 0.001, amountInUsd: 2, destination },
+    { provider: "across", feeUsd: 0.01, amountInUsd: 2, destination },
+    { provider: "lifi", feeUsd: 0.005, amountInUsd: 2, destination },
+  ];
+  const runner = { quotes: async () => quotes, execute: (item: BridgeOrder) => (orders.push(item), executeBridge(run.deps, item)) };
+  const command = { kind: "bridge" as const, mode: "live" as const, idempotencyKey: "k1", fromChainKey: "base" as const, destination: { chainKey: "arbitrum" as const, address: OWN }, asset: "USDC", amount: lifi.route.amount };
+  const result = await liveBridge({ config: loadConfig(env), owner: OWN, tierFor: undefined, jobs: [], runner }, command);
+  assert.equal(result.status, "signed", JSON.stringify(result));
+  assert.equal(result.provider, "lifi");
+  assert.equal(result.broadcast, false);
+  assert.deepEqual(orders.map((item) => [item.provider, item.route.source, item.route.amountInUsd]), [["lifi", { chainKey: "base", address: OWN }, 2]]);
+  assert.deepEqual(run.sent, []);
+  assert.deepEqual(run.spend, ["reserve bridge:k1 2", "release bridge:k1"]);
+});
 
 test("a live bridge with WHALE_BROADCAST off ends at a signed approval and bridge that pay this wallet on Arbitrum", async () => {
   const run = harness();
