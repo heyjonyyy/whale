@@ -1,4 +1,4 @@
-import { PublicKey } from "@solana/web3.js";
+import bs58 from "bs58";
 import { addressKey, chainByKey } from "./chains.js";
 import type { Holding } from "./domain.js";
 
@@ -81,8 +81,7 @@ export function addressFitsChain(chainKey: string, address: string): boolean {
   if (kind === "evm") return /^0x[0-9a-fA-F]{40}$/.test(address);
   if (kind === "solana") {
     try {
-      new PublicKey(address);
-      return true;
+      return bs58.decode(address).length === 32;
     } catch {
       return false;
     }

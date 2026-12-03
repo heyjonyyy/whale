@@ -3,8 +3,7 @@ import { z } from "zod";
 import { run, type WalletCommand } from "./commands.js";
 import type { LocalSend, LocalSendOutcome } from "./local-sends.js";
 import { perpOrderSchema } from "./local-perps.js";
-import { bridgeRequestSchema } from "./schemas.js";
-import { bridgeNeedsSigner, liveBridgeSchema } from "./local-bridge.js";
+import { bridgeNeedsSigner, bridgeRequestSchema, liveBridgeSchema } from "./schemas.js";
 
 const bridgeToolSchema = bridgeRequestSchema.extend({ idempotencyKey: z.string().min(1).max(200).optional(), mode: z.enum(["dry_run", "live"]).optional() });
 
@@ -164,6 +163,7 @@ export async function main(): Promise<void> {
     }
   }
   const handle = gatewayUrl && apiKey ? createBridge({ gatewayUrl, apiKey }) : createHandler(deps);
+  let warm: Promise<unknown> | undefined;
   const lines = createInterface({ input: process.stdin });
   lines.on("line", (line) => {
     void (async () => {
@@ -181,6 +181,9 @@ export async function main(): Promise<void> {
       }
       const reply = await handle(message as JsonRpcRequest);
       if (reply !== null) process.stdout.write(`${JSON.stringify(reply)}\n`);
+      if (!gatewayUrl && (message as JsonRpcRequest).method === "tools/list") {
+        warm ??= import("./command-callers.js").catch(() => undefined);
+      }
     })();
   });
 }

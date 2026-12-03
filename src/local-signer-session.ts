@@ -7,6 +7,7 @@ export type LocalSignerSession = {
 };
 
 export async function openLocalSignerSession(env: NodeJS.ProcessEnv): Promise<LocalSignerSession | null> {
+  if (!env.WHALE_SIGNER_KEYSTORE?.trim()) return null;
   const { whaleSignerSetup } = await import("./whale-signer.js");
   let setup: ReturnType<typeof whaleSignerSetup>;
   try {

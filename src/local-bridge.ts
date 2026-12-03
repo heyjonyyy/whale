@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fetchBridgeQuotes, firmBridgeCall } from "./aggregators/bridge.js";
 import { executeBridge, viemBridgeReads, type BridgeExecution, type BridgeOrder, type SignedBridgeTx } from "./bridge/execute.js";
 import { bridgeSpend } from "./bridge/spend.js";
@@ -9,17 +8,13 @@ import type { TxRecord } from "./domain.js";
 import { liveBridgeCaps } from "./limits.js";
 import type { TransactionSigner } from "./managed-signer.js";
 import { bridgeRoute, chainAddresses, planRebalance, type BridgeQuote, type BridgeRoute } from "./rebalance.js";
-import { bridgeRequestSchema } from "./schemas.js";
+import { bridgeNeedsSigner, liveBridgeSchema, type LiveBridge } from "./schemas.js";
 import { screenToken } from "./screening.js";
 import type { SpendJournal } from "./spend.js";
 import { sendBlock, type SupportTier } from "./support.js";
 import type { SignerJobRecord } from "./whale-signer.js";
 
-export const liveBridgeSchema = bridgeRequestSchema.extend({ idempotencyKey: z.string().min(1).max(200), mode: z.literal("live") });
-
-export const bridgeNeedsSigner = { kind: "bridge", status: "skipped", reason: "a live bridge needs whale-signer. set WHALE_SIGNER_KEYSTORE and run whale-signer serve" } as const;
-
-export type LiveBridge = { kind: "bridge" } & z.infer<typeof liveBridgeSchema>;
+export { bridgeNeedsSigner, liveBridgeSchema, type LiveBridge };
 
 export type LiveBridgeResult = {
   kind: "bridge";
