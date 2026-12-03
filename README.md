@@ -24,7 +24,7 @@ Under that boundary the existing engines stay. `src/aggregators/` races quotes. 
 
 A swap command builds an internal swap intent and, when an executor is injected, calls that engine. Quote and swap with no injected provider return `skipped` and do not touch the network.
 
-The layout follows the Binah rules at <https://github.com/jhonnyisaacc/binah> (rules v4.6, 2026-10-20). Binah's host blueprint is a React and Hono app, so this tree does not copy that folder layout. It keeps the rules that fit a Node wallet. One product directory, one folder per feature, a typed contract, a short `AGENTS.md`, a `feature-map.md`, a file-size ratchet, import boundaries, and one check command.
+The layout follows the Binah rules at <https://github.com/jesuisjony/binah> (rules v4.6, 2026-10-20). Binah's host blueprint is a React and Hono app, so this tree does not copy that folder layout. It keeps the rules that fit a Node wallet. One product directory, one folder per feature, a typed contract, a short `AGENTS.md`, a `feature-map.md`, a file-size ratchet, import boundaries, and one check command.
 
 ## How an agent calls Whale
 
@@ -36,7 +36,7 @@ HTTP. `pnpm run start:executor` serves `/health`, `/status`, `/execute`, `/rebal
 
 ## Not in this tree
 
-Listing match, watchlist refresh, and the receive-then-buy flow stay in Rocket. Rocket calls Whale later through a dry-run client. See <https://github.com/jhonnyisaacc/rocket>.
+Listing match, watchlist refresh, and the receive-then-buy flow stay in Rocket. Rocket calls Whale later through a dry-run client. See <https://github.com/jesuisjony/rocket>.
 
 ## Check
 
