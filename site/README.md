@@ -25,7 +25,7 @@ Pages serves the folder as it is and reads `_headers` for the security headers. 
 
 ## Themes
 
-Each color token in `styles.css` is `light-dark(light, dark)`, with the light and dark values of the matching variable in `whale.pen`. `color-scheme` picks the side: `data-theme="light"` or `"dark"` when `theme.js` ran, and the system preference otherwise. Images that need to flip in dark (the hero sketch and the one-color host logos) use `filter: invert(var(--invert))`.
+Each color token in `styles.css` is `light-dark(light, dark)`, with the light and dark values of the matching variable in `whale.pen`. `color-scheme` picks the side: `data-theme="light"` or `"dark"` when `theme.js` ran, and the system preference otherwise. The one-color host logos flip in dark with `filter: invert(var(--invert))`. The hero sketch does not flip, as in the pen.
 
 ## Edit the copy
 

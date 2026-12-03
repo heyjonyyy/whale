@@ -374,7 +374,7 @@ pre,
   font-weight: 400;
 }
 
-.compare thead th {
+.compare thead :is(th, td) {
   height: 60px;
   border-bottom-color: var(--line);
   font-family: var(--sans);
