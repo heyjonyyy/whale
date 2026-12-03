@@ -20,15 +20,16 @@ const signerFor = (env: Record<string, string>) => withPolicy(keystoreSigner(mat
 type HypercoreVector = { name: string; job: { action: HyperliquidAction }; expect: "signed" | "refused"; reason?: string };
 const vectors = (name: string) => JSON.parse(readFileSync(new URL(`../../signer/vectors/${name}`, import.meta.url), "utf8")) as unknown;
 
-test("the default config signs isolated 2x leverage and refuses 4x", async () => {
+test("a MAX_PERP_LEVERAGE of 3 signs isolated 2x and 3x leverage and refuses 4x", async () => {
   const signer = signerFor({});
   assert.deepEqual(await signer.signHyperliquid(buildLeverage(4, 2), 1, false), await signL1Action(new Secret(WALLET_KEY), buildLeverage(4, 2), 1, false));
   await signer.signHyperliquid(buildLeverage(4, 3), 1, false);
   await assert.rejects(() => signer.signHyperliquid(buildLeverage(4, 4), 1, false), /^Error: hypercore: leverage 4 exceeds the 3x signing policy$/);
 });
 
-test("MAX_PERP_LEVERAGE sets the ceiling, and the old MAX_LEVERAGE name is refused", async () => {
-  assert.equal(loadConfig({ ...CAPS }).maxLeverage, 3);
+test("MAX_PERP_LEVERAGE has no default, sets the ceiling, and the old MAX_LEVERAGE name is refused", async () => {
+  assert.deepEqual([loadConfig({}).maxLeverage, loadConfig({ MAX_PERP_LEVERAGE: "" }).maxLeverage], [null, null]);
+  for (const raw of ["0", "1.5", "abc", "Infinity"]) assert.throws(() => loadConfig({ MAX_PERP_LEVERAGE: raw }), /^Error: MAX_PERP_LEVERAGE must be a whole number from 1 to 50$/, raw);
   await signerFor({ MAX_PERP_LEVERAGE: "5" }).signHyperliquid(buildLeverage(4, 5), 1, false);
   await assert.rejects(() => signerFor({ MAX_PERP_LEVERAGE: "1" }).signHyperliquid(buildLeverage(4, 2), 1, false), /leverage 2 exceeds the 1x signing policy/);
   assert.throws(() => loadConfig({ ...CAPS, MAX_LEVERAGE: "1" }), /^Error: MAX_LEVERAGE is renamed MAX_PERP_LEVERAGE$/);
@@ -36,7 +37,7 @@ test("MAX_PERP_LEVERAGE sets the ceiling, and the old MAX_LEVERAGE name is refus
   assert.throws(() => loadConfig({ ...CAPS, MAX_PERP_LEVERAGE: "51" }), /^Error: MAX_PERP_LEVERAGE must be a whole number from 1 to 50$/);
 });
 
-test("the app policy and whale-signer agree on every leverage vector under the default ceiling", async () => {
+test("the app policy and whale-signer agree on every leverage vector under the same ceiling", async () => {
   const policy = vectors("policy.json") as { hypercore: { maxLeverage: number } };
   assert.equal(policy.hypercore.maxLeverage, loadConfig({ ...CAPS }).maxLeverage);
   const cases = (vectors("hypercore.json") as { cases: HypercoreVector[] }).cases.filter((entry) => entry.job.action.type === "updateLeverage");
@@ -154,6 +155,26 @@ test("leverage above min(MAX_PERP_LEVERAGE, the asset's maxLeverage from meta) i
   const sent: SendRequest[] = [];
   assert.equal((await execute(perpIntent("GMX", 3), perpDeps("live", { MAX_PERP_LEVERAGE: "5" }, sent))).decision, "sent");
   assert.deepEqual(sent[0]!.hyperliquidActions[0], { type: "updateLeverage", asset: 23, isCross: false, leverage: 3 });
+});
+
+test("with MAX_PERP_LEVERAGE unset a dry run still plans a perp order, and live refuses it before anything is reserved or signed", async () => {
+  resetHyperMeta();
+  resetExecutorState();
+  const unset = { MAX_PERP_LEVERAGE: "" };
+  assert.equal((await execute(perpIntent("ETH", 2), perpDeps("dry_run", unset, []))).decision, "would_send");
+  resetExecutorState();
+  const sent: SendRequest[] = [];
+  const reserved: string[] = [];
+  const report = await execute(perpIntent("ETH", undefined), { ...perpDeps("live", unset, sent), recordSpend: async (key) => (reserved.push(key), "reserved") });
+  assert.deepEqual([report.decision, report.reason, sent.length, reserved.length], ["skipped", "MAX_PERP_LEVERAGE is not set, so live perp orders are refused", 0, 0]);
+});
+
+test("with MAX_PERP_LEVERAGE unset the app signing policy refuses leverage and perp orders and still signs a spot order", async () => {
+  const signer = signerFor({ MAX_PERP_LEVERAGE: "" });
+  const order = (a: number): HyperliquidAction => ({ type: "order", orders: [{ a, b: true, p: "1", s: "1", r: false, t: { limit: { tif: "Ioc" } } }], grouping: "na" });
+  await assert.rejects(() => signer.signHyperliquid(buildLeverage(4, 1), 1, false), /^Error: hypercore: MAX_PERP_LEVERAGE is not set$/);
+  await assert.rejects(() => signer.signHyperliquid(order(4), 1, false), /^Error: hypercore: MAX_PERP_LEVERAGE is not set$/);
+  await signer.signHyperliquid(order(10_107), 1, false);
 });
 
 test("leverage on a trade that routes to a DEX is refused, not dropped to 1x", async () => {

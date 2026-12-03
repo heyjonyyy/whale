@@ -20,7 +20,7 @@ Preconditions:
 
 - The baseline from `README.md` holds.
 
-- **Read over MCP.** Run `$W mcp wallet_status --label status-read-mcp | jq -c '{live, killSwitch, maxUsdPerTrade, dailyUsdCap, maxSlippageBps, maxLeverage, enabledChainKeys}'`. `live` is false, `killSwitch` is false, `maxUsdPerTrade` is 5, `dailyUsdCap` is 25, `maxSlippageBps` is 100, and `maxLeverage` is 3. `enabledChainKeys` includes `base`, `arbitrum`, `solana`, and `hypercore`, and lacks `ethereum` and `monad`. The evidence `network` is a single `GET` to `http://127.0.0.1:<run port>/status`.
+- **Read over MCP.** Run `$W mcp wallet_status --label status-read-mcp | jq -c '{live, killSwitch, maxUsdPerTrade, dailyUsdCap, maxSlippageBps, maxLeverage, enabledChainKeys}'`. `live` is false, `killSwitch` is false, `maxSlippageBps` is 100, and `maxUsdPerTrade`, `dailyUsdCap` and `maxLeverage` are null, since none of them has a default. `enabledChainKeys` includes `base`, `arbitrum`, `solana`, and `hypercore`, and lacks `ethereum` and `monad`. The evidence `network` is a single `GET` to `http://127.0.0.1:<run port>/status`.
 - **Read over HTTP.** Run `$W http GET /status --label status-read-http | jq -c '{status, live: .body.live}'`. It prints `{"status":200,"live":false}`, and the body matches the MCP read.
 - **Refuse without the token.** Run `$W http GET /status --no-auth --label status-auth-http`. It prints `{"status":401,"body":{"error":"unauthorized"}}`.
 - **Proof.** Run `jq -c '{file: input_filename, live: .result.live, status: .status}' "$WHALE_VERIFY_EVIDENCE"/*-status-*.json`. The two read files show `live` false. The auth file shows status 401.

@@ -24,7 +24,7 @@ pub struct Policy {
     solana_destinations: HashSet<[u8; 32]>,
     token_account_destinations: HashSet<[u8; 32]>,
     max_priority_lamports: u128,
-    hypercore: Option<(Network, u64)>,
+    hypercore: Option<(Network, Option<u64>)>,
     bitcoin: Option<btc::BitcoinPolicy>,
     pub daily_limits: BTreeMap<String, u128>,
 }
@@ -217,12 +217,15 @@ impl Policy {
                 Some((
                     Network::parse(hyper.get("network").and_then(Value::as_str))
                         .map_err(|error| format!("hypercore.{error}"))?,
-                    hyper.get("maxLeverage").map_or(Ok(3), |value| {
-                        value
-                            .as_u64()
-                            .filter(|leverage| (1..=50).contains(leverage))
-                            .ok_or("hypercore.maxLeverage must be a whole number from 1 to 50")
-                    })?,
+                    hyper
+                        .get("maxLeverage")
+                        .map(|value| {
+                            value
+                                .as_u64()
+                                .filter(|leverage| (1..=50).contains(leverage))
+                                .ok_or("hypercore.maxLeverage must be a whole number from 1 to 50")
+                        })
+                        .transpose()?,
                 ))
             },
             bitcoin: btc::BitcoinPolicy::parse(&coin)?,
@@ -741,6 +744,10 @@ impl Policy {
                         );
                     }
                     let spot = match order.asset {
+                        0..PERP_ASSETS if max_leverage.is_none() => {
+                            refuse(&mut decision, NO_LEVERAGE.into());
+                            continue;
+                        }
                         0..PERP_ASSETS => false,
                         PERP_ASSETS..BUILDER_ASSETS => true,
                         _ => {
@@ -790,10 +797,12 @@ impl Policy {
                         .reasons
                         .push("only isolated leverage is signed".into());
                 }
-                if *leverage < 1 || *leverage > max_leverage {
-                    decision.reasons.push(format!(
-                        "leverage {leverage} is outside 1 to {max_leverage}"
-                    ));
+                match max_leverage {
+                    None => decision.reasons.push(NO_LEVERAGE.into()),
+                    Some(max) if *leverage < 1 || *leverage > max => decision
+                        .reasons
+                        .push(format!("leverage {leverage} is outside 1 to {max}")),
+                    Some(_) => {}
                 }
             }
             Action::Withdraw {
@@ -821,6 +830,8 @@ impl Policy {
 }
 
 const PERP_ASSETS: u64 = 10_000;
+const NO_LEVERAGE: &str =
+    "hypercore.maxLeverage is not set, so perp orders and leverage are refused";
 const BUILDER_ASSETS: u64 = 100_000;
 
 fn scaled(text: &str, places: usize) -> Option<u128> {

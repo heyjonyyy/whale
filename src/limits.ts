@@ -6,7 +6,7 @@ export type LimitConfig = {
   dailyUsdCap: number | null;
   maxSlippageBps: number;
   slippageHardMaxBps: number;
-  maxLeverage: number;
+  maxLeverage: number | null;
   minLiquidityUsd: number;
   killSwitch: boolean;
   enabledChainKeys: ReadonlySet<string>;
@@ -40,6 +40,8 @@ export function liveCaps(config: Pick<LimitConfig, "maxUsdPerTrade" | "dailyUsdC
   return { maxUsdPerTrade, dailyUsdCap };
 }
 
+export const PERP_LEVERAGE_UNSET = "MAX_PERP_LEVERAGE is not set, so live perp orders are refused";
+
 export function belowPerpMinimum(config: Pick<LimitConfig, "maxUsdPerTrade">, notionalUsd: number): string | null {
   const minimum = `hyperliquid perp orders need at least ${HYPERLIQUID_MIN_ORDER_USD} USD notional`;
   if (config.maxUsdPerTrade !== null && config.maxUsdPerTrade < HYPERLIQUID_MIN_ORDER_USD) return `${minimum}, and MAX_USD_PER_TRADE is ${config.maxUsdPerTrade}`;
@@ -67,7 +69,7 @@ export function checkLimits(config: LimitConfig, input: LimitInput): LimitDecisi
   if (input.leverage > 1 && !(input.chain.kind === "hypercore" && input.chain.market === "perp")) {
     return { ok: false, reason: "leverage above 1 applies only to a HyperCore perp" };
   }
-  if (input.chain.kind === "hypercore" && input.leverage > config.maxLeverage) {
+  if (input.chain.kind === "hypercore" && config.maxLeverage !== null && input.leverage > config.maxLeverage) {
     return { ok: false, reason: `leverage exceeds ${config.maxLeverage}` };
   }
   if (input.chain.kind !== "hypercore") {

@@ -40,6 +40,14 @@ function capEnv(env: NodeJS.ProcessEnv, name: string): number | null {
   return value;
 }
 
+function leverageEnv(env: NodeJS.ProcessEnv): number | null {
+  const raw = env.MAX_PERP_LEVERAGE;
+  if (raw === undefined || raw === "") return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > 50) throw new Error("MAX_PERP_LEVERAGE must be a whole number from 1 to 50");
+  return value;
+}
+
 function enabledKeys(env: NodeJS.ProcessEnv): Set<string> {
   const disabled = new Set(
     (env.DISABLED_CHAINS ?? "")
@@ -92,8 +100,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (env.WITHDRAW_ENABLED !== undefined) throw new Error("WITHDRAW_ENABLED is closed");
   if (env.LIFI_LIVE === "true") throw new Error("LIFI_LIVE is closed until facet calldata can be verified");
   if (env.MAX_LEVERAGE !== undefined) throw new Error("MAX_LEVERAGE is renamed MAX_PERP_LEVERAGE");
-  const maxLeverage = intEnv(env, "MAX_PERP_LEVERAGE", 3);
-  if (!Number.isInteger(maxLeverage) || maxLeverage < 1 || maxLeverage > 50) throw new Error("MAX_PERP_LEVERAGE must be a whole number from 1 to 50");
+  const maxLeverage = leverageEnv(env);
   const live = env.WHALE_BROADCAST === "true";
   const maxSlippageBps = intEnv(env, "MAX_SLIPPAGE_BPS", 100);
   const slippageHardMaxBps = intEnv(env, "SLIPPAGE_HARD_MAX_BPS", 300);

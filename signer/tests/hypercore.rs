@@ -394,16 +394,18 @@ fn leverage(asset: u64, leverage: u64) -> Value {
 }
 
 #[test]
-fn the_default_policy_signs_isolated_2x_and_refuses_4x() {
+fn with_no_max_leverage_perp_orders_and_leverage_are_refused_and_spot_still_signs() {
     let mut file = load("policy.json");
     file["hypercore"]
         .as_object_mut()
         .unwrap()
         .remove("maxLeverage");
-    let signer = Signer::new("default leverage", file);
-    signer.signed("2x", NONCE, leverage(4, 2));
-    signer.signed("3x", NONCE + 1, leverage(4, 3));
-    signer.refused("4x", leverage(4, 4), "leverage 4 is outside 1 to 3");
+    let signer = Signer::new("no leverage ceiling", file);
+    let unset = "hypercore.maxLeverage is not set";
+    signer.refused("1x", leverage(4, 1), unset);
+    signer.refused("perp buy", ioc(4, "10", "1"), unset);
+    signer.refused("perp sell", sell(4, "50", "0.1", false), unset);
+    signer.signed("spot buy", NONCE, ioc(10107, "12.5", "1"));
 }
 
 #[test]
