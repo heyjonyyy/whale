@@ -1,8 +1,7 @@
 import { chainByKey } from "./chains.js";
 import { run, type Asset, type WalletCommand, type WalletResult } from "./commands.js";
-import { bridgeNeedsSigner, liveBridgeSchema, type LiveBridge } from "./local-bridge.js";
 import { openLocalSignerSession, serveHint } from "./local-signer-session.js";
-import { SMALLEST_UNIT } from "./schemas.js";
+import { SMALLEST_UNIT, bridgeNeedsSigner, liveBridgeSchema, type LiveBridge } from "./schemas.js";
 
 export type CliCommand = WalletCommand | LiveBridge;
 
