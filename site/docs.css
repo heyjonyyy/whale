@@ -251,6 +251,29 @@
   .chapter .table-scroll {
     overflow: visible;
   }
+
+  .chapter .compare col.label-col {
+    width: 32.4%;
+  }
+
+  .chapter .compare col.whale-col {
+    width: 16.9%;
+  }
+
+  .chapter .compare th,
+  .chapter .compare td {
+    font-size: 12px;
+  }
+
+  .chapter .compare thead th {
+    height: 56px;
+    font-size: 16px;
+  }
+
+  .chapter .compare tbody th {
+    height: 88px;
+    font-size: 16px;
+  }
 }
 
 .claims {
