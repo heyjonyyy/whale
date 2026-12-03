@@ -87,7 +87,7 @@ Owners sign in with a passkey (Google as the first-time fallback) and approve se
 ### Already on `main`
 
 - MCP OAuth: protected-resource and authorization-server metadata, dynamic client registration, client ID metadata documents, PKCE S256 only, https or loopback redirects, resource-bound tokens, 1-hour access tokens, 30-day refresh tokens with reuse detection, revocation (`src/gateway/routes-oauth.ts`, `src/gateway/oauth-store.ts`).
-- Consent page with wallet and limits (`web/src/pages/Connect.tsx`). Google sign-in (`web/src/pages/Login.tsx`). API keys shown once and hashed, with rotate and revoke (`src/gateway/agents.ts`, `web/src/pages/Agents.tsx`). Passkeys for step-up and approvals (`src/gateway/routes-passkeys.ts`).
+- Consent page with wallet and limits, and a list of what the agent can and cannot do under them that updates as the limits change (`web/src/pages/Connect.tsx`, `web/src/scope.ts`). Google sign-in (`web/src/pages/Login.tsx`). API keys shown once and hashed, with rotate and revoke (`src/gateway/agents.ts`, `web/src/pages/Agents.tsx`). Passkeys for step-up and approvals (`src/gateway/routes-passkeys.ts`).
 - A stdio forwarder that uses `WHALE_GATEWAY_URL` and `WHALE_API_KEY` (`src/mcp-server.ts:119`).
 
 ### Designed here, not built yet
@@ -95,7 +95,7 @@ Owners sign in with a passkey (Google as the first-time fallback) and approve se
 - `whale` CLI: `init`, `login`, `logout`, `status`, `doctor --gateway`, `mcp install <host>`. `package.json` has no `bin`, and `src/cli.ts` only runs wallet commands.
 - Device authorization grant: endpoint, `/device` page, and polling. `grant_types_supported` lists only `authorization_code` and `refresh_token`.
 - Passkey sign-in. Login offers Google only.
-- A "connected" page, a CAN / CANNOT scope list on consent, and the sign-in method in the Agents table.
+- A "connected" page, and the sign-in method in the Agents table.
 - The stdio forwarder can't use OAuth or device tokens yet, only an API key.
 
 ## Logo sources
