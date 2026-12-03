@@ -15,7 +15,7 @@ import { buildPairMap } from "../src/pairs.js";
 import { retryAfterAt } from "../src/provider-guard.js";
 import { evmReadClient } from "../src/rpc.js";
 import { screenToken } from "../src/screening.js";
-import { SETTLER, SETTLERS, directSettlerData, kyberData, tagOf, zeroExData } from "./fixtures.js";
+import { CAPS, SETTLER, SETTLERS, directSettlerData, kyberData, tagOf, zeroExData } from "./fixtures.js";
 
 const USDC = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const WETH = "0xcccccccccccccccccccccccccccccccccccccccc";
@@ -47,7 +47,7 @@ const reference = { spentUsd: 5, priceUsd: 0.5, decimals: 6 };
 
 test("the LI.FI race quote carries the wallet as fromAddress and is skipped without one", async () => {
   resetProviderGuards();
-  const config = loadConfig({});
+  const config = loadConfig({ ...CAPS });
   const seen: URL[] = [];
   const fetchImpl = byHost(seen, {});
   await raceProviderQuotes(config, { ...hop, taker: OWNER }, reference, fetchImpl);
@@ -60,7 +60,7 @@ test("the LI.FI race quote carries the wallet as fromAddress and is skipped with
 
 test("0x is not queried without an API key and 1inch is not queried on HyperEVM or Robinhood", async () => {
   resetProviderGuards();
-  const keyless = loadConfig({ ONEINCH_API_KEY: "oneinch-key" });
+  const keyless = loadConfig({ ...CAPS, ONEINCH_API_KEY: "oneinch-key" });
   assert.equal(providersFor(base, keyless).includes("zeroex"), false);
   const seen: URL[] = [];
   await raceProviderQuotes(keyless, hop, reference, byHost(seen, {}));
@@ -68,12 +68,12 @@ test("0x is not queried without an API key and 1inch is not queried on HyperEVM 
   assert.equal(seen.some((url) => url.hostname === "api.1inch.com"), true);
   assert.equal(providersFor({ kind: "evm", chainId: 999 }, keyless).includes("oneinch"), false);
   assert.equal(providersFor({ kind: "evm", chainId: 4663 }, keyless).includes("oneinch"), false);
-  assert.equal(providersFor(base, loadConfig({ ZEROX_API_KEY: "zeroex-key" })).includes("zeroex"), true);
+  assert.equal(providersFor(base, loadConfig({ ...CAPS, ZEROX_API_KEY: "zeroex-key" })).includes("zeroex"), true);
 });
 
 test("Velora asks for version 6.2 with both decimals and the partner, and is skipped when decimals are unknown", async () => {
   resetProviderGuards();
-  const config = loadConfig({ VELORA_PARTNER: "rocket" });
+  const config = loadConfig({ ...CAPS, VELORA_PARTNER: "rocket" });
   const seen: URL[] = [];
   await raceProviderQuotes(config, { ...hop, sellDecimals: 6 }, { ...reference, decimals: 18 }, byHost(seen, {}));
   const velora = seen.find((url) => url.hostname === "api.velora.xyz");
@@ -88,7 +88,7 @@ test("Velora asks for version 6.2 with both decimals and the partner, and is ski
 
 test("the race closes after the first signable quote plus grace and does not wait for slow unsigned providers", async () => {
   resetProviderGuards();
-  const config = loadConfig({ ZEROX_API_KEY: "zeroex-key", ONEINCH_API_KEY: "oneinch-key", QUOTE_TIMEOUT_MS: "3000", QUOTE_DEADLINE_MS: "3000", RACE_GRACE_MS: "20" });
+  const config = loadConfig({ ...CAPS, ZEROX_API_KEY: "zeroex-key", ONEINCH_API_KEY: "oneinch-key", QUOTE_TIMEOUT_MS: "3000", QUOTE_DEADLINE_MS: "3000", RACE_GRACE_MS: "20" });
   const started = Date.now();
   const quote = await raceProviderQuotes(
     config,
@@ -107,7 +107,7 @@ test("the race closes after the first signable quote plus grace and does not wai
 
 test("a firm call times out and counts as a provider failure", async () => {
   resetProviderGuards();
-  const config = loadConfig({ ZEROX_API_KEY: "zeroex-key", FIRM_TIMEOUT_MS: "20", PROVIDER_FAILURE_THRESHOLD: "1" });
+  const config = loadConfig({ ...CAPS, ZEROX_API_KEY: "zeroex-key", FIRM_TIMEOUT_MS: "20", PROVIDER_FAILURE_THRESHOLD: "1" });
   const started = Date.now();
   const quote = await firmZeroEx(config, hop, 8453, OWNER, reference, async (_input, init) => hang(init), 100);
   assert.equal(quote.priceImpactPct, null);
@@ -118,7 +118,7 @@ test("a firm call times out and counts as a provider failure", async () => {
 test("a 429 with Retry-After opens that provider until the given time", async () => {
   resetProviderGuards();
   let clock = 1_000_000;
-  const config: AppConfig = { ...loadConfig({}), now: () => clock };
+  const config: AppConfig = { ...loadConfig({ ...CAPS }), now: () => clock };
   let calls = 0;
   const fetchImpl: typeof fetch = async () => {
     calls += 1;
@@ -146,26 +146,26 @@ test("the Jupiter swap body asks for sharedAccountsRoute and a capped veryHigh p
     bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
     return json({ swapTransaction: "AAAA", lastValidBlockHeight: 10 });
   };
-  const built = await jupiterSwap(loadConfig({}), { outAmount: "1" }, "owner", fetchImpl);
+  const built = await jupiterSwap(loadConfig({ ...CAPS }), { outAmount: "1" }, "owner", fetchImpl);
   assert.equal(built?.lastValidBlockHeight, 10);
   assert.deepEqual(bodies[0]?.prioritizationFeeLamports, { priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: "veryHigh" } });
   assert.equal(bodies[0]?.useSharedAccounts, true, "the signing policy accepts only sharedAccountsRoute");
-  await jupiterSwap(loadConfig({ JITO_ENABLED: "true" }), { outAmount: "1" }, "owner", fetchImpl);
+  await jupiterSwap(loadConfig({ ...CAPS, JITO_ENABLED: "true" }), { outAmount: "1" }, "owner", fetchImpl);
   assert.deepEqual(bodies[1]?.prioritizationFeeLamports, { jitoTipLamports: 10_000 });
-  assert.throws(() => loadConfig({ JITO_TIP_LAMPORTS: "999" }), /at least 1000/);
-  assert.throws(() => loadConfig({ JITO_TIP_LAMPORTS: "5000", SOLANA_MAX_PRIORITY_LAMPORTS: "4000" }), /exceeds SOLANA_MAX_PRIORITY_LAMPORTS/);
+  assert.throws(() => loadConfig({ ...CAPS, JITO_TIP_LAMPORTS: "999" }), /at least 1000/);
+  assert.throws(() => loadConfig({ ...CAPS, JITO_TIP_LAMPORTS: "5000", SOLANA_MAX_PRIORITY_LAMPORTS: "4000" }), /exceeds SOLANA_MAX_PRIORITY_LAMPORTS/);
 });
 
 test("live boot requires a 0x key, a unique Kyber client id, and https on every RPC in a list", () => {
   const live = { WHALE_BROADCAST: "true", DISABLED_CHAINS: "blast", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS, KYBERSWAP_CLIENT_ID: "rocket-trader" };
-  assert.doesNotThrow(() => assertLiveEdges(loadConfig(live), {}), "base, optimism, and scroll boot live with an L1 fee budget");
-  assert.throws(() => assertLiveEdges(loadConfig({ ...live, DISABLED_CHAINS: "" }), {}), /closed on blast until its separate L1 data fee has a budget/);
-  assert.throws(() => assertLiveEdges(loadConfig({ ...live, ZEROX_API_KEY: "" }), {}), /ZEROX_API_KEY/);
-  assert.throws(() => assertLiveEdges(loadConfig({ ...live, ZEROX_SETTLER_ALLOWLIST_JSON: "" }), {}), /ZEROX_SETTLER_ALLOWLIST_JSON/);
-  assert.throws(() => loadConfig({ ...live, ZEROX_SETTLER_ALLOWLIST_JSON: JSON.stringify({ "8453": ["settler"] }) }), /ZEROX_SETTLER_ALLOWLIST_JSON is invalid/);
-  assert.throws(() => assertLiveEdges(loadConfig({ ...live, KYBERSWAP_CLIENT_ID: "" }), {}), /KYBERSWAP_CLIENT_ID/);
-  assert.throws(() => assertLiveEdges(loadConfig({ ...live, RPC_URLS_8453: "https://one.example,http://two.example" }), {}), /live RPC URLs/);
-  const listed = loadConfig({ RPC_URL_8453: "https://one.example/k1", RPC_URLS_8453: "https://two.example/k2, https://one.example/k1" });
+  assert.doesNotThrow(() => assertLiveEdges(loadConfig({ ...CAPS, ...live }), {}), "base, optimism, and scroll boot live with an L1 fee budget");
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, DISABLED_CHAINS: "" }), {}), /closed on blast until its separate L1 data fee has a budget/);
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, ZEROX_API_KEY: "" }), {}), /ZEROX_API_KEY/);
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, ZEROX_SETTLER_ALLOWLIST_JSON: "" }), {}), /ZEROX_SETTLER_ALLOWLIST_JSON/);
+  assert.throws(() => loadConfig({ ...CAPS, ...live, ZEROX_SETTLER_ALLOWLIST_JSON: JSON.stringify({ "8453": ["settler"] }) }), /ZEROX_SETTLER_ALLOWLIST_JSON is invalid/);
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, KYBERSWAP_CLIENT_ID: "" }), {}), /KYBERSWAP_CLIENT_ID/);
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, RPC_URLS_8453: "https://one.example,http://two.example" }), {}), /live RPC URLs/);
+  const listed = loadConfig({ ...CAPS, RPC_URL_8453: "https://one.example/k1", RPC_URLS_8453: "https://two.example/k2, https://one.example/k1" });
   assert.deepEqual(listed.rpcUrlsByChainKey.base, ["https://one.example/k1", "https://two.example/k2"]);
   assert.equal(listed.rpcByChainKey.base, "https://one.example/k1");
   assert.ok(configSecrets(listed).some((secret) => secret === "https://two.example/k2"));
@@ -173,7 +173,7 @@ test("live boot requires a 0x key, a unique Kyber client id, and https on every 
 
 test("screening verdicts are cached per contract, denials included, but an outage is not", async () => {
   let clock = 0;
-  const config: AppConfig = { ...loadConfig({ TOKEN_SCREENING: "true", MAX_TOKEN_TAX: "0.1" }), now: () => clock };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, TOKEN_SCREENING: "true", MAX_TOKEN_TAX: "0.1" }), now: () => clock };
   let calls = 0;
   const reply = (row: Record<string, string> | null, status = 200): typeof fetch =>
     async () => {
@@ -203,7 +203,7 @@ test("screening verdicts are cached per contract, denials included, but an outag
 });
 
 test("a Solana token cannot reuse a case-variant mint's cached screening verdict", async () => {
-  const config = loadConfig({ TOKEN_SCREENING: "true" });
+  const config = loadConfig({ ...CAPS, TOKEN_SCREENING: "true" });
   const canonical = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
   const impersonator = canonical.replace("EPj", "Epj");
   const clean = { is_honeypot: "0", cannot_sell_all: "0", buy_tax: "0", sell_tax: "0" };
@@ -385,7 +385,7 @@ test("a fresh race quote is signed without a re-quote, and a stale or too-loose 
   resetApprovals();
   rememberApproval({ chainId: 8453, token: USDC, spender: ROUTER, owner: OWNER }, 10n ** 30n);
   let clock = 10_000;
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" }), now: () => clock };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" }), now: () => clock };
   const firm: URL[] = [];
   const fetchImpl = byHost(firm, { "api.0x.org": () => json(zeroExBody("0x06")) });
   const chain = fakeChain();
@@ -408,7 +408,7 @@ test("a fresh Kyber route summary goes straight to the build call", async () => 
   resetProviderGuards();
   resetApprovals();
   rememberApproval({ chainId: 8453, token: USDC, spender: ROUTER, owner: OWNER }, 10n ** 30n);
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
   const seen: URL[] = [];
   const builds: Array<Record<string, unknown>> = [];
   const fetchImpl = byHost(seen, {
@@ -431,7 +431,7 @@ test("a fresh Kyber route summary goes straight to the build call", async () => 
 });
 
 test("a Kyber build that changes recipients, terms, input, or native value is refused before signing", async () => {
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
   const routes = { data: { routeSummary: { amountOut: "10000000", routerAddress: ROUTER } } };
   const honest = { recipient: OWNER, buyToken: TOKEN, minOut: 9_950_000n, sellToken: USDC, sellAmount: 5_000_000n };
   const cases = [
@@ -460,7 +460,7 @@ test("a Kyber build that changes recipients, terms, input, or native value is re
 });
 
 test("a native swap signs only when transaction value equals the leg input", async () => {
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid" }), now: () => 1_000 };
   const native = "0x0000000000000000000000000000000000000000";
   const routes = { data: { routeSummary: { amountOut: "10000000", routerAddress: ROUTER } } };
   const leg = { ...storedLeg("kyberswap", routes, 900), sellAddress: native };
@@ -475,7 +475,7 @@ test("a native swap signs only when transaction value equals the leg input", asy
 });
 
 test("a 0x exec that spends another token or amount than the leg is refused before signing", async () => {
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" }), now: () => 10_000 };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" }), now: () => 10_000 };
   const terms = { recipient: OWNER, buyToken: TOKEN, minOut: 9_950_000n };
   for (const exec of [
     { token: USDC, amount: 2n ** 255n },
@@ -494,7 +494,7 @@ test("a 0x exec that spends another token or amount than the leg is refused befo
 });
 
 test("a direct Settler call is refused while its actions and input are unreadable", async () => {
-  const config: AppConfig = { ...loadConfig({ RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS }), now: () => 10_000 };
+  const config: AppConfig = { ...loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS }), now: () => 10_000 };
   const raw = {
     ...zeroExBody("0x0a"),
     transaction: {
@@ -515,7 +515,7 @@ test("a direct Settler call is refused while its actions and input are unreadabl
 test("a 0x quote whose allowance issue is null counts as funded", async () => {
   resetProviderGuards();
   resetApprovals();
-  const config = loadConfig({ RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" });
+  const config = loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" });
   const chain = fakeChain();
   const leg: RouteLeg = { sellAddress: USDC, buyAddress: TOKEN, sellAmount: "5000000", spentUsd: 5, priceUsd: 0.5, decimals: 6, impactPct: 0 };
   const result = await broadcastRoute(config, signer([]), request([leg]), 1, byHost([], { "api.0x.org": () => json(zeroExBody("0x08", "9950000", { allowance: null })) }), [], {
@@ -538,7 +538,7 @@ test("without a MEV RPC a send goes to every RPC and the first success wins", as
   resetProviderGuards();
   resetApprovals();
   rememberApproval({ chainId: 8453, token: USDC, spender: ROUTER, owner: OWNER }, 10n ** 30n);
-  const config = loadConfig({ RPC_URLS_8453: "http://a.invalid,http://b.invalid", ZEROX_API_KEY: "zeroex-key" });
+  const config = loadConfig({ ...CAPS, RPC_URLS_8453: "http://a.invalid,http://b.invalid", ZEROX_API_KEY: "zeroex-key" });
   const good = fakeChain();
   const down = fakeChain(true);
   const leg: RouteLeg = { sellAddress: USDC, buyAddress: TOKEN, sellAmount: "5000000", spentUsd: 5, priceUsd: 0.5, decimals: 6, impactPct: 0 };
@@ -606,7 +606,7 @@ function concurrency(expected: number) {
 }
 
 const quoteConfig = {
-  ...loadConfig({}),
+  ...loadConfig({ ...CAPS }),
   enabledChainKeys: new Set(["base", "ethereum"]),
   minExecutionSlippageBps: 20,
   quoteAssets: { base: [{ address: WETH, symbol: "WETH", decimals: 18 }] },

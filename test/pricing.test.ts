@@ -10,7 +10,7 @@ import { planRoutes } from "../src/routing.js";
 import { screenToken } from "../src/screening.js";
 import { spendDay } from "../src/spend.js";
 import { cachedTokenDecimals, rememberTokenDecimals, resetTokenDecimals } from "../src/token-decimals.js";
-import { landedSend } from "./fixtures.js";
+import { CAPS, landedSend } from "./fixtures.js";
 
 const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const BASE_WETH = "0x4200000000000000000000000000000000000006";
@@ -85,11 +85,11 @@ test("quote decimals and symbol come from the allowlist by address, not the pool
 });
 
 test("QUOTE_ASSET_ALLOWLIST_JSON replaces one chain's list and rejects a malformed address", () => {
-  const config = loadConfig({ QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ base: [{ address: BASE_USDC, symbol: "USDC", decimals: 6 }] }) });
+  const config = loadConfig({ ...CAPS, QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ base: [{ address: BASE_USDC, symbol: "USDC", decimals: 6 }] }) });
   assert.deepEqual(config.quoteAssets.base, [{ address: BASE_USDC, symbol: "USDC", decimals: 6 }]);
   assert.equal(config.quoteAssets.solana, QUOTE_ASSETS.solana);
-  assert.throws(() => loadConfig({ QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ base: [{ address: "usdc", symbol: "USDC", decimals: 6 }] }) }), /invalid asset/);
-  assert.throws(() => loadConfig({ QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ nowhere: [] }) }), /invalid entry/);
+  assert.throws(() => loadConfig({ ...CAPS, QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ base: [{ address: "usdc", symbol: "USDC", decimals: 6 }] }) }), /invalid asset/);
+  assert.throws(() => loadConfig({ ...CAPS, QUOTE_ASSET_ALLOWLIST_JSON: JSON.stringify({ nowhere: [] }) }), /invalid entry/);
 });
 
 function liveIntent(key: string, holdings: Holding[] = [usdcHolding]): SwapIntent {
@@ -106,7 +106,7 @@ function liveIntent(key: string, holdings: Holding[] = [usdcHolding]): SwapInten
 }
 
 function liveDeps(overrides: Partial<ExecutorDeps>, sold: string[]): ExecutorDeps {
-  const config = loadConfig({ RPC_URL_8453: "http://fake.invalid", DAILY_USD_CAP: "5" });
+  const config = loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", DAILY_USD_CAP: "5" });
   return {
     config: { ...config, enabledChainKeys: new Set(["base"]), minExecutionSlippageBps: 0 },
     mode: "live",
@@ -211,7 +211,7 @@ function screeningFetch(hosts: string[], bodies: string[]): typeof fetch {
 }
 
 test("a chain Blockaid does not cover is screened by GoPlus alone, and a chain GoPlus does not cover is denied", async () => {
-  const config = loadConfig({ TOKEN_SCREENING: "true", BLOCKAID_API_KEY: "blockaid-test" });
+  const config = loadConfig({ ...CAPS, TOKEN_SCREENING: "true", BLOCKAID_API_KEY: "blockaid-test" });
   const hosts: string[] = [];
   const bodies: string[] = [];
   const uncovered = await screenToken(config, { chainKey: "uncovered", chain: { kind: "evm", chainId: 8453 }, contract: TOKEN }, screeningFetch(hosts, bodies));
@@ -231,7 +231,7 @@ test("a chain Blockaid does not cover is screened by GoPlus alone, and a chain G
 });
 
 test("the CoinGecko loader prices natives in one call and each contract in its own call", async () => {
-  const config = loadConfig({});
+  const config = loadConfig({ ...CAPS });
   const urls: string[] = [];
   const load = coingeckoLoader(
     config,
