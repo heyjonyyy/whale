@@ -202,7 +202,10 @@ export type SpendJournal = {
   record: (idempotencyKey: string, tx: TxRecord) => Promise<void>;
 };
 
-export function spendJournal(databaseUrl: string | null, dailyUsdCap: number, day: () => string): SpendJournal {
+export function spendJournal(databaseUrl: string | null, dailyUsdCap: number | null, day: () => string): SpendJournal {
+  if (dailyUsdCap === null) {
+    return { reserve: async () => "cap", commit: async () => undefined, release: async () => undefined, record: async () => undefined };
+  }
   if (databaseUrl) {
     return {
       reserve: (key, usd, scope) => recordSpend(databaseUrl, key, usd, day(), dailyUsdCap, scope),

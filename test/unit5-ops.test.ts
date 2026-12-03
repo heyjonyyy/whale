@@ -6,7 +6,7 @@ import { createExecutorApp } from "../src/executor-server.js";
 import { buildApp, shutdown } from "../src/http.js";
 import { EXECUTOR_LOCK_SQL, RESERVE_SUM_SCOPED_SQL, createMemoryJournal, listingKey, lockAcquired, reserveDecision, strategyKey } from "../src/spend.js";
 import { createExecutor } from "../src/index.js";
-import { landedSend } from "./fixtures.js";
+import { CAPS, landedSend } from "./fixtures.js";
 
 const EXEC = "executor-token-123456";
 const RES = "resolver-token-123456";
@@ -46,7 +46,7 @@ function runtime(config: ReturnType<typeof loadConfig>, overrides: Partial<Execu
 }
 
 test("health exposes only ok and status needs auth", async () => {
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
   const app = await createExecutorApp(config, runtime(config), null, [], []);
   const health = await app.inject({ method: "GET", url: "/health" });
   assert.deepEqual(health.json(), { ok: true });
@@ -76,7 +76,7 @@ test("shutdown drains: mutating routes 503 and it waits for in-flight work", asy
 });
 
 test("a bearer that is not an executor token gets 401 on /execute", async () => {
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
   const app = await createExecutorApp(config, runtime(config), null, [], []);
   const stranger = await app.inject({
     method: "POST",
@@ -99,7 +99,7 @@ test("executor lock is advisory", () => {
 });
 
 test("createExecutor instances keep separate reports", async () => {
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
   const a = createExecutor(config, null, null);
   const b = createExecutor(config, null, null);
   assert.notEqual(a.state, b.state);
@@ -112,7 +112,7 @@ test("createExecutor instances keep separate reports", async () => {
 });
 
 test("a dry-run preview does not answer for a live trade with the same key", async () => {
-  const config = loadConfig({ EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
+  const config = loadConfig({ ...CAPS, EXECUTOR_AUTH_TOKEN: EXEC, RESOLVER_AUTH_TOKEN: RES });
   const state = createExecutorState();
   let sends = 0;
   const live = runtime(config, {
@@ -138,7 +138,7 @@ test("listing and strategy idempotency keys never alias", () => {
   assert.equal(listingKey("copy1:s1"), "listing:copy1:s1");
   assert.notEqual(listingKey("copy1:s1"), strategyKey("copy1", "s1"));
   assert.throws(
-    () => loadConfig({ STRATEGY_CAPS_JSON: JSON.stringify({ listing: { dailyUsdCap: 5, maxUsdPerTrade: 5, token: STRAT } }) }),
+    () => loadConfig({ ...CAPS, STRATEGY_CAPS_JSON: JSON.stringify({ listing: { dailyUsdCap: 5, maxUsdPerTrade: 5, token: STRAT } }) }),
     /STRATEGY_CAPS_JSON/,
   );
 });

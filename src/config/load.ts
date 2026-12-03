@@ -32,6 +32,14 @@ function intEnv(env: NodeJS.ProcessEnv, name: string, fallback: number): number 
   return value;
 }
 
+function capEnv(env: NodeJS.ProcessEnv, name: string): number | null {
+  const raw = env[name];
+  if (raw === undefined || raw === "") return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a positive number of USD`);
+  return value;
+}
+
 function enabledKeys(env: NodeJS.ProcessEnv): Set<string> {
   const disabled = new Set(
     (env.DISABLED_CHAINS ?? "")
@@ -118,9 +126,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     live,
     killSwitch: env.KILL_SWITCH === "1" || env.KILL_SWITCH === "true",
-    port: intEnv(env, "PORT", 8080),
-    maxUsdPerTrade: intEnv(env, "MAX_USD_PER_TRADE", 5),
-    dailyUsdCap: intEnv(env, "DAILY_USD_CAP", 25),
+    host: env.HOST || "127.0.0.1",
+    port: intEnv(env, "PORT", 8788),
+    maxUsdPerTrade: capEnv(env, "MAX_USD_PER_TRADE"),
+    dailyUsdCap: capEnv(env, "DAILY_USD_CAP"),
     maxSlippageBps,
     slippageHardMaxBps,
     maxLeverage,
