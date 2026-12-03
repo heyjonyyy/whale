@@ -21,7 +21,9 @@ Multichain wallet for AI agents. EVM and Solana. Dry-run is the default. Live si
 ## Rules an agent cannot infer
 
 - Keep every file at or under about 5,000 tokens. Split by feature. Keep the old import path as a barrel.
-- Run `pnpm run check` before a PR. It runs the file-size ratchet, the import boundaries, the build, and the tests.
+- Run `pnpm run check` before a PR. It runs the file-size ratchet, the import boundaries, the duplicate-code check, the build, and the tests.
+- The duplicate-code check fails on a clone of 50 tokens or more in `src/` or `web/src/` beyond `scripts/duplicates-baseline.json`. Share the code instead of copying it. Do not raise the baseline. `--update` only lowers it.
+- A comment says why the code is the way it is, never what it does. No lint bans comments.
 - Use pnpm, never npm or yarn. Install with `pnpm install --frozen-lockfile`. Do not weaken `pnpm-workspace.yaml`. `test/supply-chain.test.ts` pins it. A new dependency needs a reason in the PR.
 - Never ask a user or an agent for a seed phrase or a private key. Never print one.
 - Amounts cross boundaries in the smallest unit. A decimal string is a display value only.
