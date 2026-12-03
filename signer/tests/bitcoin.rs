@@ -176,7 +176,7 @@ fn a_policy_without_a_bitcoin_section_refuses_every_bitcoin_job() {
 }
 
 #[test]
-fn the_bitcoin_policy_section_refuses_a_destination_from_another_network_and_a_missing_fee_cap() {
+fn the_bitcoin_policy_section_refuses_another_network_and_a_missing_fee_or_input_cap() {
     let mut file = load("policy.json");
     file["bitcoin"]["destinations"] = json!(["bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"]);
     assert_eq!(
@@ -191,6 +191,12 @@ fn the_bitcoin_policy_section_refuses_a_destination_from_another_network_and_a_m
     assert_eq!(
         Policy::parse(&file).err().unwrap(),
         "bitcoin.maxFeeSats must be a decimal string"
+    );
+    let mut file = load("policy.json");
+    file["bitcoin"].as_object_mut().unwrap().remove("maxInputs");
+    assert_eq!(
+        Policy::parse(&file).err().unwrap(),
+        "bitcoin.maxInputs must be a whole number of at least 1"
     );
 }
 

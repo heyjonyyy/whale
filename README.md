@@ -112,9 +112,11 @@ Set `BITCOIN_NETWORK` to `bitcoin`, `testnet`, `signet`, or `regtest` to turn it
 | `BITCOIN_NETWORK` | unset | The one network Whale uses. Unset turns Bitcoin off |
 | `BITCOIN_ESPLORA_URL` | `https://mempool.space/api` on mainnet, `/testnet/api` and `/signet/api` beside it; required on regtest | The Esplora indexer. Live mainnet pins mempool.space |
 | `BITCOIN_WITHDRAW_ADDRESSES` | empty | Comma-separated destinations. Each must decode for `BITCOIN_NETWORK`, or the config fails to load |
-| `BITCOIN_MAX_FEE_SATS` | `10000` | The highest fee in sats one send may pay |
-| `BITCOIN_MAX_FEE_RATE` | `50` | A fee market above this rate in sat/vB refuses the send. Whale never lowers the rate to fit |
-| `BITCOIN_MAX_INPUTS` | `20` | The most coins one send may spend, at most 100 |
+| `BITCOIN_MAX_FEE_SATS` | unset | The highest fee in sats one send may pay. While it is unset, every live send is refused |
+| `BITCOIN_MAX_FEE_RATE` | unset | A fee market above this rate in sat/vB refuses the send. Whale never lowers the rate to fit. While it is unset, every live send is refused |
+| `BITCOIN_MAX_INPUTS` | unset | The most coins one send may spend, at most 100. While it is unset, every live send is refused |
+
+None of the three has a default. A dry run with one unset still plans, with no fee or rate limit and up to 100 inputs. whale-signer's `bitcoin` section also needs `maxFeeSats` and `maxInputs`, or the policy does not load.
 
 `bitcoin_wallet` reads the address, the confirmed and pending sats, and the USD value. `balance` with `chainKey` `bitcoin` reads any address on the network. `send_bitcoin` takes `idempotencyKey`, `to`, `sats`, and `mode`:
 

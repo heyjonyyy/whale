@@ -26,9 +26,7 @@ test("Bitcoin is off until BITCOIN_NETWORK is set", () => {
 test("the withdraw addresses decode to scripts for the configured network, and any other network fails the load", () => {
   const config = loadConfig({ ...CAPS, BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: ` ${OWNER} ,` });
   assert.deepEqual(config.bitcoin?.destinations, [destinationScript(OWNER, "regtest")]);
-  assert.equal(config.bitcoin?.maxFeeSats, 10_000n);
-  assert.equal(config.bitcoin?.maxFeeRate, 50);
-  assert.equal(config.bitcoin?.maxInputs, 20);
+  assert.deepEqual([config.bitcoin?.maxFeeSats, config.bitcoin?.maxFeeRate, config.bitcoin?.maxInputs], [null, null, null], "no fee or input limit has a default");
   assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: OWNER_MAINNET }), /which is not a regtest address/);
   assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "bitcoin", BITCOIN_WITHDRAW_ADDRESSES: EVM }), /which is not a bitcoin address/);
 });

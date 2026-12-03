@@ -126,7 +126,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (manifest && env.EVM_FEE_LIMITS_JSON && limitsKey(evmFeeLimits(env.EVM_FEE_LIMITS_JSON)) !== limitsKey(feeLimits)) {
     throw new Error("WALLET_DEPLOYMENT_MANIFEST_JSON and EVM_FEE_LIMITS_JSON disagree on EVM fee limits");
   }
-  const maxWithdrawAmount = intEnv(env, "MAX_WITHDRAW_AMOUNT", 1);
   const rpcUrlsByChainKey = rpcLists(env);
   const rpcByChainKey: Record<string, string> = {};
   for (const [key, urls] of Object.entries(rpcUrlsByChainKey)) {
@@ -206,8 +205,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     reconcileIntervalMs: intEnv(env, "RECONCILE_INTERVAL_MS", 5 * 60 * 1000),
     adminToken: env.ADMIN_TOKEN ?? null,
     withdrawEnabled: false,
-    maxWithdrawAmount,
-    maxWithdrawDailyAmount: intEnv(env, "MAX_WITHDRAW_DAILY_AMOUNT", maxWithdrawAmount),
+    maxWithdrawAmount: capEnv(env, "MAX_WITHDRAW_AMOUNT"),
+    maxWithdrawDailyAmount: capEnv(env, "MAX_WITHDRAW_DAILY_AMOUNT"),
     hypercoreSellLimits: hypercoreSellLimits(env),
     tokenRecoveryAllowlist: splitList(env.TOKEN_RECOVERY_ALLOWLIST),
     spendTimezone: spendTimezone(env.SPEND_TIMEZONE),

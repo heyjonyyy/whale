@@ -162,7 +162,7 @@ On Bitcoin, the policy needs a `bitcoin` section:
 "bitcoin": { "network": "bitcoin", "destinations": ["bc1q..."], "maxFeeSats": "10000", "maxInputs": 20, "dailyLimits": { "bitcoin:native": "1000000" } }
 ```
 
-`network` is `bitcoin`, `testnet`, `signet` or `regtest`. Each destination must be a P2PKH, P2SH, P2WPKH, P2WSH or P2TR address for that network, or the policy does not load. `maxFeeSats` is required. `maxInputs` defaults to 20. Without the section, every bitcoin job is refused. The signer checks the rules below in this order and refuses with the first one that fails. The app's `assertBitcoinSigning` checks the same rules in the same order with the same text, and `vectors/bitcoin.json` holds both to it.
+`network` is `bitcoin`, `testnet`, `signet` or `regtest`. Each destination must be a P2PKH, P2SH, P2WPKH, P2WSH or P2TR address for that network, or the policy does not load. `maxFeeSats` and `maxInputs` are required, with no default. Without the section, every bitcoin job is refused. The signer checks the rules below in this order and refuses with the first one that fails. The app's `assertBitcoinSigning` checks the same rules in the same order with the same text, and `vectors/bitcoin.json` holds both to it.
 
 | Rule | Refusal |
 | --- | --- |

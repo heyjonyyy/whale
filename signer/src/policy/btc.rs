@@ -46,13 +46,12 @@ impl BitcoinPolicy {
                     })
             })
             .collect::<Result<_, _>>()?;
-        let max_inputs = section.get("maxInputs").map_or(Ok(20), |value| {
-            value
-                .as_u64()
-                .filter(|count| *count >= 1)
-                .and_then(|count| usize::try_from(count).ok())
-                .ok_or("bitcoin.maxInputs must be a whole number of at least 1")
-        })?;
+        let max_inputs = section
+            .get("maxInputs")
+            .and_then(Value::as_u64)
+            .filter(|count| *count >= 1)
+            .and_then(|count| usize::try_from(count).ok())
+            .ok_or("bitcoin.maxInputs must be a whole number of at least 1")?;
         Ok(Some(BitcoinPolicy {
             network,
             destinations,
