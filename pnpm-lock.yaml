@@ -9,6 +9,7 @@ overrides:
   utf-8-validate: '-'
   jayson>uuid: 11.1.1
   jayson>stream-json: 3.7.0
+  viem>ws: 8.23.0
 
 patchedDependencies:
   jayson@4.3.0: fd9f0d5e4291952dea5e75912e2402e4f4f1cbd5a31a00e610abf1fde98c156b
@@ -1009,16 +1010,12 @@ packages:
   whatwg-url@5.0.0:
     resolution: {integrity: sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw==}
 
-  ws@7.5.13:
-    resolution: {integrity: sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA==}
+  ws@7.5.14:
+    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
     engines: {node: '>=8.3.0'}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
-    engines: {node: '>=10.0.0'}
-
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
 
   xtend@4.0.2:
@@ -1577,13 +1574,13 @@ snapshots:
 
   ipaddr.js@2.5.0: {}
 
-  isomorphic-ws@4.0.1(ws@7.5.13):
+  isomorphic-ws@4.0.1(ws@7.5.14):
     dependencies:
-      ws: 7.5.13
+      ws: 7.5.14
 
-  isows@1.0.7(ws@8.21.0):
+  isows@1.0.7(ws@8.23.0):
     dependencies:
-      ws: 8.21.0
+      ws: 8.23.0
 
   jayson@4.3.0(patch_hash=fd9f0d5e4291952dea5e75912e2402e4f4f1cbd5a31a00e610abf1fde98c156b):
     dependencies:
@@ -1594,11 +1591,11 @@ snapshots:
       delay: 5.0.0
       es6-promisify: 5.0.0
       eyes: 0.1.8
-      isomorphic-ws: 4.0.1(ws@7.5.13)
+      isomorphic-ws: 4.0.1(ws@7.5.14)
       json-stringify-safe: 5.0.1
       stream-json: 3.7.0
       uuid: 11.1.1
-      ws: 7.5.13
+      ws: 7.5.14
 
   json-schema-ref-resolver@3.0.1:
     dependencies:
@@ -1826,7 +1823,7 @@ snapshots:
       buffer: 6.0.3
       eventemitter3: 5.0.4
       uuid: 14.0.3
-      ws: 8.22.0
+      ws: 8.23.0
 
   safe-buffer@5.2.1: {}
 
@@ -1900,9 +1897,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.21.0)
+      isows: 1.0.7(ws@8.23.0)
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.7)
-      ws: 8.21.0
+      ws: 8.23.0
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -1926,11 +1923,9 @@ snapshots:
       tr46: 0.0.3
       webidl-conversions: 3.0.1
 
-  ws@7.5.13: {}
+  ws@7.5.14: {}
 
-  ws@8.21.0: {}
-
-  ws@8.22.0: {}
+  ws@8.23.0: {}
 
   xtend@4.0.2: {}
 

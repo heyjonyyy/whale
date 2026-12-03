@@ -25,6 +25,8 @@ overrides:
   utf-8-validate: "-"
   jayson>uuid: 11.1.1
   jayson>stream-json: 3.7.0
+  # GHSA-37g9-w4hg-h9qr (ws pong flood). viem 2.58 pins ws 8.21.0 exactly. Drop it once viem ships a patched ws.
+  viem>ws: 8.23.0
 
 patchedDependencies:
   jayson@4.3.0: patches/jayson@4.3.0.patch
