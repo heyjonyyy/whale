@@ -8,6 +8,7 @@ import { loadSigner, signerSecrets, solanaSigner, type SignerMaterial } from "./
 import { assertEvmFee, assertEvmSigning, assertHyperliquidSigning, assertHyperliquidWithdraw, assertSolanaSigning, routersForChain, type EvmApproval, type EvmPurpose, type SolanaMessage } from "./signing-policy.js";
 import { assertLiveEdges, drainTimeoutMs, serviceTokens } from "./config.js";
 import { chainByKey } from "./chains.js";
+import { assertSchemeImplemented } from "./signature-schemes.js";
 import { serializeEvmRequest, verifiedEvmTransaction, verifiedSolanaTransaction, type EvmTxRequest } from "./signatures.js";
 
 export type EvmSignInput = {
@@ -68,6 +69,7 @@ export function withPolicy(inner: TransactionSigner, config: AppConfig): Transac
     evmAddress: () => inner.evmAddress(),
     solanaAddress: () => inner.solanaAddress(),
     async signEvm(input) {
+      assertSchemeImplemented("evm", config.pqSchemes.evm);
       assertEvmFee(config.evmFeeLimits[input.chainId], input);
       assertEvmSigning({
         ...input,
@@ -80,6 +82,7 @@ export function withPolicy(inner: TransactionSigner, config: AppConfig): Transac
       return inner.signEvm(input);
     },
     async signSolana(serialized, context) {
+      assertSchemeImplemented("solana", config.pqSchemes.solana);
       const expected = inner.solanaAddress();
       if (!expected) throw new Error("solana signer is not loaded");
       assertSolanaSigning({
@@ -93,13 +96,16 @@ export function withPolicy(inner: TransactionSigner, config: AppConfig): Transac
       return inner.signSolana(serialized, context);
     },
     checkHyperliquid(action) {
+      assertSchemeImplemented("evm", config.pqSchemes.evm);
       assertHyperliquidSigning(action, policy);
     },
     async signHyperliquid(action, nonce, isMainnet) {
+      assertSchemeImplemented("evm", config.pqSchemes.evm);
       assertHyperliquidSigning(action, policy);
       return inner.signHyperliquid(action, nonce, isMainnet);
     },
     async signHyperliquidWithdraw(action) {
+      assertSchemeImplemented("evm", config.pqSchemes.evm);
       if (!inner.signHyperliquidWithdraw) throw new Error("hypercore: this signer cannot sign withdrawals");
       assertHyperliquidWithdraw(action, {
         owner: inner.evmAddress() ?? "",

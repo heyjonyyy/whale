@@ -11,6 +11,7 @@ import { selectCoins, unsignedTransaction } from "./plan.js";
 import { btcUsd, satsUsd } from "./read.js";
 import { verifiedBitcoinTransaction } from "./verify.js";
 import { BITCOIN_KEY, bitcoinWallet, destinationScript, sameScript, type BitcoinWallet } from "./wallet.js";
+import { assertSchemeImplemented, type SchemeId } from "../signature-schemes.js";
 
 export type SendBitcoin = Extract<WalletCommand, { kind: "send_bitcoin" }>;
 export type BitcoinPlanView = { inputs: number; feeSats: string; feeRate: number; spentSats: string; usd: number };
@@ -36,6 +37,7 @@ export type BitcoinSendDeps = {
   readonly btcUsd: () => Promise<number | null>;
   readonly hold: boolean;
   readonly policy: BitcoinPolicy;
+  readonly scheme: SchemeId<"bitcoin">;
 };
 
 export const HELD = "signed by whale-signer and not sent, because WHALE_BROADCAST is off";
@@ -62,6 +64,7 @@ function withCommit(reason: string, note: string): string {
 }
 
 async function signBitcoin(deps: BitcoinSendDeps, unsigned: Uint8Array, previous: readonly Uint8Array[], spent: BitcoinSpend, jobs: SignerJobRecord[]): Promise<Uint8Array> {
+  assertSchemeImplemented("bitcoin", deps.scheme);
   const { id, answer } = await deps.queue.submit({ kind: "bitcoin", payload: { transaction: hex(unsigned), previous: previous.map(hex) } });
   if (answer.decision === "refused") {
     jobs.push({ id, kind: "bitcoin", decision: "refused", reasons: answer.reasons });
@@ -159,5 +162,6 @@ export function configuredBitcoinSender(config: AppConfig, keystore: KeystorePub
     btcUsd: () => btcUsd(config),
     hold: !config.live,
     policy: overrides.bitcoinPolicy ?? assertBitcoinSigning,
+    scheme: config.pqSchemes.bitcoin,
   });
 }

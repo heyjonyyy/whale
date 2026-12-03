@@ -15,6 +15,7 @@ import { loadConfig } from "../src/config.js";
 import { localSender } from "../src/local-sends.js";
 import { startSignerQueue, type SignerQueue } from "../src/signer-queue.js";
 import { poolFor, reconcileReserved } from "../src/spend.js";
+import { SignatureSchemeUnavailable } from "../src/signature-schemes.js";
 
 const TOKEN = "t".repeat(40);
 const KEY = new Uint8Array(32).fill(0x11);
@@ -150,6 +151,17 @@ test("with WHALE_BROADCAST off a live send is signed by whale-signer, verified, 
     assert.equal(result.txid, transactionId(bytesOf(result.signedTransaction as string)));
     assert.equal(result.plan?.spentSats, String(6000n + BigInt(result.plan?.feeSats ?? "0")));
   }));
+
+for (const scheme of ["p2mr", "shrincs"]) {
+  test(`with WHALE_PQ_SCHEME ${scheme} a live send is refused before any signer job, gives its reservation back, and never signs P2WPKH`, () =>
+    withBitcoin({ WHALE_PQ_SCHEME: scheme }, [100_000n], async ({ send, jobs }) => {
+      const refused = (error: unknown) => error instanceof SignatureSchemeUnavailable && error.family === "bitcoin" && error.scheme === scheme;
+      await assert.rejects(send(btc(`pq-${scheme}`, "6000")), refused);
+      await assert.rejects(send(btc(`pq-again-${scheme}`, "6000")), refused, "a kept 6 USD reservation would stop this one at the 10 USD daily cap");
+      assert.equal(jobs.length, 0);
+      assert.equal((await send(btc(`pq-dry-${scheme}`, "6000", OWNER, "dry_run"))).status, "planned");
+    }));
+}
 
 test("a destination outside BITCOIN_WITHDRAW_ADDRESSES is refused before any signer job", () =>
   withBitcoin({}, [100_000n], async ({ send, jobs, calls }) => {

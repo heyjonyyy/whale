@@ -1,5 +1,6 @@
 import { urlSecretForms } from "../redact.js";
 import type { AppConfig } from "./types.js";
+import { pqReadiness } from "../signature-schemes.js";
 
 export function sendBoundMs(config: Pick<AppConfig, "confirmTimeoutMs" | "firmTimeoutMs">): number {
   return 2 * (3 * config.confirmTimeoutMs + config.firmTimeoutMs + 5_000);
@@ -54,6 +55,7 @@ export function publicConfig(config: AppConfig): Record<string, unknown> {
     screening: config.screening,
     maxTokenTax: config.maxTokenTax,
     jito: config.jitoUrl !== null,
+    pqReadiness: pqReadiness(config.pqSchemes),
     strategies: Object.entries(config.strategies).map(([id, strategy]) => ({ id, dailyUsdCap: strategy.dailyUsdCap, maxUsdPerTrade: strategy.maxUsdPerTrade })),
   };
 }
