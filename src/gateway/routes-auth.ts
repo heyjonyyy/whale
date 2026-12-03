@@ -6,6 +6,7 @@ import { createSession, revokeSession, SESSION_COOKIE, signInWithGoogle } from "
 import type { GatewayConfig } from "./config.js";
 import { exchangeGoogleCode, googleAuthorizeUrl, randomToken, verifyGoogleIdToken, type KeySource } from "./google.js";
 import { clearedCookie, cookie, perMinute, readCookie, requireSession, safeReturnTo } from "./http.js";
+import { assertionPayload, signInOptions, signInWithPasskey } from "./passkeys.js";
 import { sealer } from "./seal.js";
 
 export const LOGIN_COOKIE = "__Host-whale_login";
@@ -15,6 +16,7 @@ const MAX_PENDING_LOGINS = 3;
 const loginState = z.object({ state: z.string(), nonce: z.string(), verifier: z.string(), returnTo: z.string(), expiresAt: z.number() });
 type LoginState = z.infer<typeof loginState>;
 const pendingLogins = z.array(loginState).max(MAX_PENDING_LOGINS);
+const passkeyLogin = z.object({ credential: assertionPayload }).strict();
 
 export type AuthDeps = { config: GatewayConfig; pool: pg.Pool; fetchImpl: typeof fetch; keys: KeySource; now: () => number };
 
@@ -66,6 +68,22 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
       request.log.warn({ err: error }, "google sign-in failed");
       return reply.redirect(fail("signin_failed"), 302);
     }
+  });
+
+  app.post("/auth/passkey/options", { config: perMinute(20) }, async () => signInOptions(pool, config, deps.now()));
+
+  // One answer for every refusal, so the endpoint does not say which credential ids are registered.
+  app.post("/auth/passkey", { config: perMinute(10) }, async (request, reply) => {
+    const body = passkeyLogin.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: "invalid_request" });
+    const signedIn = await signInWithPasskey(pool, config, body.data.credential, deps.now());
+    if (typeof signedIn === "string") {
+      request.log.warn({ reason: signedIn }, "passkey sign-in refused");
+      return reply.code(401).send({ error: "passkey_rejected" });
+    }
+    if ("refused" in signedIn) return reply.code(403).send({ error: "closed" });
+    const session = await createSession(pool, signedIn.accountId, deps.now());
+    return reply.header("set-cookie", cookie(SESSION_COOKIE, session.token, session.maxAgeSeconds)).code(204).send();
   });
 
   app.post("/auth/logout", { config: perMinute(20) }, async (request, reply) => {

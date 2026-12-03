@@ -54,6 +54,7 @@ h2 { font-size: 17px; margin: 0 0 var(--space-3); }
 .notice { background: var(--warn-bg); color: var(--warn-text); border-radius: var(--radius); padding: var(--space-3); }
 .error { color: var(--danger); }
 button, .button { font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: var(--space-2) var(--space-4); cursor: pointer; text-decoration: none; display: inline-block; }
+.block { display: block; width: 100%; text-align: center; }
 button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 button.danger { color: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
