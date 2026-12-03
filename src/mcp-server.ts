@@ -4,7 +4,7 @@ import { run, type WalletCommand } from "./commands.js";
 import type { LocalSend, LocalSendOutcome } from "./local-sends.js";
 import { perpOrderSchema } from "./local-perps.js";
 import { bridgeRequestSchema } from "./schemas.js";
-import { liveBridgeSchema } from "./local-bridge.js";
+import { bridgeNeedsSigner, liveBridgeSchema } from "./local-bridge.js";
 
 const bridgeToolSchema = bridgeRequestSchema.extend({ idempotencyKey: z.string().min(1).max(200).optional(), mode: z.enum(["dry_run", "live"]).optional() });
 
@@ -86,7 +86,7 @@ export async function callTool(deps: McpDeps, name: string, args: Record<string,
   }
   if (name === "bridge" && args.mode === "live") {
     const order = { kind: "bridge" as const, ...liveBridgeSchema.parse(args) };
-    if (!deps.localSend) return { kind: "bridge", status: "skipped", reason: "a live bridge needs whale-signer. set WHALE_SIGNER_KEYSTORE and run whale-signer serve" };
+    if (!deps.localSend) return bridgeNeedsSigner;
     return deps.localSend(order);
   }
   const execute = deps.runCommand ?? run;
@@ -152,31 +152,15 @@ export async function main(): Promise<void> {
     }
   }
   if (!gatewayUrl) {
-    const { whaleSignerSetup } = await import("./whale-signer.js");
-    let setup: ReturnType<typeof whaleSignerSetup> = null;
-    try {
-      setup = whaleSignerSetup(process.env);
-    } catch (error) {
-      process.stderr.write(`whale: whale-signer is not usable: ${error instanceof Error ? error.message : String(error)}\n`);
+    const { openLocalSignerSession, serveHint } = await import("./local-signer-session.js");
+    const session = await openLocalSignerSession(process.env).catch((error: unknown) => {
+      process.stderr.write(`whale: ${error instanceof Error ? error.message : String(error)}\n`);
       process.exit(1);
-    }
-    if (setup) {
-      const { startSignerQueue } = await import("./signer-queue.js");
-      const { localSender } = await import("./local-sends.js");
-      const queue = await startSignerQueue({ token: setup.token, port: setup.port, answerTimeoutMs: setup.answerTimeoutMs }).catch((error: unknown) => {
-        process.stderr.write(`whale: cannot listen for whale-signer on 127.0.0.1:${setup.port}: ${error instanceof Error ? error.message : String(error)}\n`);
-        process.exit(1);
-      });
-      try {
-        deps.localSend = localSender(process.env, queue, setup);
-      } catch (error) {
-        await queue.close();
-        const { commandErrorText } = await import("./command-callers.js");
-        process.stderr.write(`whale: config is not usable: ${commandErrorText(process.env, error)}\n`);
-        process.exit(1);
-      }
-      process.stdin.once("end", () => void queue.close());
-      process.stderr.write(`whale: live sends go to whale-signer. run: whale-signer serve --gateway ${queue.url} --keystore <keystore> --policy <policy> --ledger <ledger>\n`);
+    });
+    if (session) {
+      deps.localSend = session.send;
+      process.stdin.once("end", () => void session.close());
+      process.stderr.write(serveHint(session.queueUrl));
     }
   }
   const handle = gatewayUrl && apiKey ? createBridge({ gatewayUrl, apiKey }) : createHandler(deps);

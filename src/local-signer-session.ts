@@ -1,0 +1,35 @@
+import type { LocalSend, LocalSendOutcome } from "./local-sends.js";
+
+export type LocalSignerSession = {
+  send: (command: LocalSend) => Promise<LocalSendOutcome>;
+  queueUrl: string;
+  close(): Promise<void>;
+};
+
+export async function openLocalSignerSession(env: NodeJS.ProcessEnv): Promise<LocalSignerSession | null> {
+  const { whaleSignerSetup } = await import("./whale-signer.js");
+  let setup: ReturnType<typeof whaleSignerSetup>;
+  try {
+    setup = whaleSignerSetup(env);
+  } catch (error) {
+    throw new Error(`whale-signer is not usable: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!setup) return null;
+  const { startSignerQueue } = await import("./signer-queue.js");
+  const { localSender } = await import("./local-sends.js");
+  const { port } = setup;
+  const queue = await startSignerQueue({ token: setup.token, port, answerTimeoutMs: setup.answerTimeoutMs }).catch((error: unknown) => {
+    throw new Error(`cannot listen for whale-signer on 127.0.0.1:${port}: ${error instanceof Error ? error.message : String(error)}`);
+  });
+  try {
+    return { send: localSender(env, queue, setup), queueUrl: queue.url, close: () => queue.close() };
+  } catch (error) {
+    await queue.close();
+    const { commandErrorText } = await import("./command-callers.js");
+    throw new Error(`config is not usable: ${commandErrorText(env, error)}`);
+  }
+}
+
+export function serveHint(queueUrl: string): string {
+  return `whale: live sends go to whale-signer. run: whale-signer serve --gateway ${queueUrl} --keystore <keystore> --policy <policy> --ledger <ledger>\n`;
+}

@@ -16,7 +16,7 @@ Bridge lets an agent ask how to move USDC or USDT from one enabled chain to an o
 ## How to get to it (user POV)
 
 - MCP tool `bridge` with `{"fromChainKey", "destination": {"chainKey", "address"}, "asset", "amount"}`.
-- CLI `bridge --from-chain <key> --to-chain <key> --asset USDC|USDT --amount <smallest unit> --to <address>`.
+- CLI `bridge --from-chain <key> --to-chain <key> --asset USDC|USDT --amount <smallest unit> --to <address>`. Add `--live --idempotency-key <key>` for the live path, which needs whale-signer and every bridge cap set. Leave it out for this check.
 - The hosted gateway has no bridge tool, so there is nothing to skip.
 
 ## Driving it with whale-verify

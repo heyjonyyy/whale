@@ -266,6 +266,12 @@ pnpm run start:cli bridge --from-chain base --to-chain arbitrum --asset USDC --a
 
 `bridge` asks LI.FI, Across, and Relay for a route and prints the routes ranked by fee with a plan whose `broadcast` is false. The destination must be on `OWNER_WITHDRAW_ADDRESSES` and on an enabled chain. The sender is `TURNKEY_EVM_ADDRESS` or `TURNKEY_SOLANA_ADDRESS`. Each provider gets `BRIDGE_QUOTE_TIMEOUT_MS` (3000). A slow or failing provider is dropped and the others still rank.
 
+```bash
+pnpm run start:cli bridge --from-chain base --to-chain arbitrum --asset USDC --amount 10000000 --to <owner address> --live --idempotency-key <key>
+```
+
+`--live` signs the cheapest LI.FI or Across route through whale-signer, as the README's Live bridges section describes. It needs `WHALE_SIGNER_KEYSTORE` and `whale-signer serve` polling the URL the CLI prints. It is refused before any quote while `MAX_USD_PER_TRADE`, `DAILY_USD_CAP`, `MAX_BRIDGE_USD`, `DAILY_BRIDGE_USD_CAP`, or `MAX_BRIDGE_FEE_BPS` is unset. With `WHALE_BROADCAST` unset the result is `signed` and nothing is sent.
+
 ## Start MCP
 
 `pnpm run start:mcp` speaks stdio. The tools are `wallet_status`, `quote`, `swap`, `bridge`, `balance`, `perp`, `perp_positions`, `transfer`, `bitcoin_wallet`, and `send_bitcoin`.
