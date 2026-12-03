@@ -17,6 +17,8 @@ import type { SignerJobRecord } from "./whale-signer.js";
 
 export const liveBridgeSchema = bridgeRequestSchema.extend({ idempotencyKey: z.string().min(1).max(200), mode: z.literal("live") });
 
+export const bridgeNeedsSigner = { kind: "bridge", status: "skipped", reason: "a live bridge needs whale-signer. set WHALE_SIGNER_KEYSTORE and run whale-signer serve" } as const;
+
 export type LiveBridge = { kind: "bridge" } & z.infer<typeof liveBridgeSchema>;
 
 export type LiveBridgeResult = {

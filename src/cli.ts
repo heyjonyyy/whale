@@ -1,6 +1,10 @@
 import { chainByKey } from "./chains.js";
 import { run, type Asset, type WalletCommand, type WalletResult } from "./commands.js";
+import { bridgeNeedsSigner, liveBridgeSchema, type LiveBridge } from "./local-bridge.js";
+import { openLocalSignerSession, serveHint } from "./local-signer-session.js";
 import { SMALLEST_UNIT } from "./schemas.js";
+
+export type CliCommand = WalletCommand | LiveBridge;
 
 function flag(argv: readonly string[], name: string): string | null {
   const index = argv.indexOf(name);
@@ -19,7 +23,7 @@ function asset(argv: readonly string[], prefix: string): Asset {
   return { chain: spec.chain, chainKey, address, symbol, decimals: decimals === null ? null : Number(decimals) };
 }
 
-export function parseCommand(argv: readonly string[]): WalletCommand {
+export function parseCommand(argv: readonly string[]): CliCommand {
   const [kind, ...rest] = argv;
   if (kind === "quote" || kind === "swap") {
     const sellAmount = flag(rest, "--sell-amount");
@@ -64,7 +68,11 @@ export function parseCommand(argv: readonly string[]): WalletCommand {
     if (!chainByKey(fromChainKey)) throw new Error("--from-chain must name a known chain");
     if (!chainByKey(toChainKey)) throw new Error("--to-chain must name a known chain");
     if (!SMALLEST_UNIT.test(amount)) throw new Error("--amount must be a positive whole number in the asset's smallest unit");
-    return { kind, fromChainKey, destination: { chainKey: toChainKey, address: to }, asset, amount };
+    const request = { fromChainKey, destination: { chainKey: toChainKey, address: to }, asset, amount };
+    if (!rest.includes("--live")) return { kind, ...request };
+    const idempotencyKey = flag(rest, "--idempotency-key");
+    if (!idempotencyKey) throw new Error("--idempotency-key is required with --live");
+    return { kind, ...liveBridgeSchema.parse({ ...request, idempotencyKey, mode: "live" }) };
   }
   throw new Error("usage: quote | swap | bridge | balance | perp-positions | transfer");
 }
@@ -84,6 +92,17 @@ function liveSwapSkipped(command: Extract<WalletCommand, { kind: "swap"; mode: "
   };
 }
 
+export async function liveBridgeFromCli(order: LiveBridge, env: NodeJS.ProcessEnv, log: (line: string) => void, open = openLocalSignerSession): Promise<unknown> {
+  const session = await open(env);
+  if (!session) return bridgeNeedsSigner;
+  log(serveHint(session.queueUrl));
+  try {
+    return await session.send(order);
+  } finally {
+    await session.close();
+  }
+}
+
 async function depsFor(command: WalletCommand) {
   if (command.kind === "transfer") return {};
   const { commandDeps } = await import("./command-callers.js");
@@ -92,7 +111,7 @@ async function depsFor(command: WalletCommand) {
 
 const entry = process.argv[1] ?? "";
 if (entry.endsWith("cli.js")) {
-  let command: WalletCommand;
+  let command: CliCommand;
   try {
     command = parseCommand(process.argv.slice(2));
   } catch (error: unknown) {
@@ -102,8 +121,9 @@ if (entry.endsWith("cli.js")) {
   if (command.kind === "swap" && command.mode === "live" && process.env.WHALE_BROADCAST !== "true") {
     process.stdout.write(`${JSON.stringify(liveSwapSkipped(command))}\n`);
   } else {
-    depsFor(command)
-      .then((deps) => run(command, deps))
+    const parsed = command;
+    const pending = parsed.kind === "bridge" && "mode" in parsed ? liveBridgeFromCli(parsed, process.env, (line) => process.stderr.write(line)) : depsFor(parsed).then((deps) => run(parsed, deps));
+    pending
       .then((result) => {
         process.stdout.write(`${JSON.stringify(result)}\n`);
       })
