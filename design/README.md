@@ -29,7 +29,8 @@ The design source is `whale.pen`. Open it in Pencil (pen.dev). The PNGs in `expo
 - Card corners are 24 to 28px. Buttons and badges are pills.
 - Pastel accents (lavender, violet, mint, peach, sky, butter) appear only on icons, dots and highlights.
 - Every color is a variable with a light and a dark value. The site turns each into a `light-dark()` token, follows the system theme, and has a theme toggle in the nav.
-- The hero is a static line-art pencil sketch of a southern right whale (ballena franca austral) breaching onto its back, drawn from a reference photo. Black lines on white with hatching for tone, no filled areas. The site serves the `WhaleBreachSketch` frame as `site/assets/whale.svg` and inverts it in dark.
+- The hero is a static line-art pencil sketch of a southern right whale (ballena franca austral) breaching onto its back, drawn from a reference photo. Black lines on white with hatching for tone, no filled areas. The site serves the `WhaleBreachSketch` frame as `site/assets/whale.svg` and, like the pen, does not invert it in dark.
+- Two dark details differ from the pen on purpose. Links and the active docs number use lavender, not the pen's violet, because violet on `#0A0A0A` is 2.9:1 and lavender is 8.5:1. The one-color host logos (Codex, Grok, Hermes) are inverted, because the pen's black logos vanish on `#0A0A0A`.
 
 ## Install
 
@@ -44,6 +45,8 @@ The competitor cells come from public docs as of 2026-11-18. The Known issues bl
 - PayBox: https://paybox.sh/llms.txt, `moonpay/paybox-plugin#4`, `#6`, `#7`, `#8`
 
 The Known issues block lists Whale's own gaps first.
+
+On a phone the table shows the short labels of the mobile frame. Three follow the full text instead, because the pen's short label contradicts it: MetaMask networks read "EVM+SOL +HL" (the pen adds BTC), Phantom caps read "Reported" (the pen has "?"), and Phantom networks read "SOL+EVM+3" (the pen has "+4"). `test/site-compare.test.ts` checks the landing and docs tables against the pen.
 
 ## Copy claims only what the code backs
 
