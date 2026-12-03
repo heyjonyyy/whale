@@ -7,6 +7,7 @@ import { createExecutor } from "../src/executor-server.js";
 import type { HyperliquidAction } from "../src/hyperliquid.js";
 import { keystoreSigner, withPolicy } from "../src/managed-signer.js";
 import { screenToken } from "../src/screening.js";
+import { CAPS } from "./fixtures.js";
 
 type Captured = { captured: string; request: { type: string }; body: { universe: Array<{ name: string; isDelisted?: boolean }> } };
 
@@ -31,7 +32,7 @@ test("the captured meta is mainnet's main-dex perp universe with delisted rows a
 });
 
 test("with WHALE_BROADCAST on, a HyperCore perp is allowed only when live meta lists it in the main-dex universe", async () => {
-  const config = loadConfig({ WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
+  const config = loadConfig({ ...CAPS, WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
   assert.equal(config.screening, true);
   const asked: Array<{ url: string; body: unknown }> = [];
   const info = hyperliquidInfo(asked);
@@ -45,7 +46,7 @@ test("with WHALE_BROADCAST on, a HyperCore perp is allowed only when live meta l
 });
 
 test("a HyperCore spot token is refused without a lookup, since anyone can deploy a spot token", async () => {
-  const config = loadConfig({ WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
+  const config = loadConfig({ ...CAPS, WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
   const asked: Array<{ url: string; body: unknown }> = [];
   const spot = { chainKey: "hypercore", chain: { kind: "hypercore" as const, market: "spot" as const }, contract: "HYPE" };
   assert.equal(await screenToken(config, spot, hyperliquidInfo(asked)), "deny");
@@ -53,7 +54,7 @@ test("a HyperCore spot token is refused without a lookup, since anyone can deplo
 });
 
 test("an unreadable meta denies the perp and is not cached, so the next read can allow it", async () => {
-  const config = loadConfig({ WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
+  const config = loadConfig({ ...CAPS, WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL });
   assert.equal(await screenToken(config, perp("HYPE"), hyperliquidInfo([], 503)), "deny");
   const malformed = (async () => new Response(JSON.stringify({ universe: [{ name: 7 }] }), { status: 200 })) as typeof fetch;
   assert.equal(await screenToken(config, perp("HYPE"), malformed), "deny");
@@ -75,7 +76,7 @@ function perpIntent(coin: string, assetIndex: number): SwapIntent {
 }
 
 test("with WHALE_BROADCAST on, the real live executor refuses a delisted or unlisted coin before signing and signs a listed perp", async (t) => {
-  const config = loadConfig({ WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL, MAX_USD_PER_TRADE: "12" });
+  const config = loadConfig({ ...CAPS, WHALE_BROADCAST: "true", HYPERLIQUID_API_URL: HL, MAX_USD_PER_TRADE: "12" });
   const exchange: unknown[] = [];
   const signed: HyperliquidAction[] = [];
   const inner = keystoreSigner({ evm: null, solana: null, hyperliquid: null, evmAddress: null, solanaAddress: null });

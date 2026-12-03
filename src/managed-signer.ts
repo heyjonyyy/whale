@@ -49,7 +49,7 @@ function policyConfig(config: AppConfig) {
     allowHotApproval: config.allowHotApproval,
     solanaPrograms: config.solanaProgramAllowlist,
     maxLeverage: config.maxLeverage,
-    maxOrderUsd: config.maxUsdPerTrade * (1 + config.slippageHardMaxBps / 10_000),
+    maxOrderUsd: config.maxUsdPerTrade === null ? null : config.maxUsdPerTrade * (1 + config.slippageHardMaxBps / 10_000),
     sellLimits: config.hypercoreSellLimits,
     recoveryTokens: config.tokenRecoveryAllowlist,
     allowOpaqueSwap: config.lifiLive,

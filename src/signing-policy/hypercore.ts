@@ -4,7 +4,7 @@ const SPOT_ASSETS = 10_000;
 const BUILDER_ASSETS = 100_000;
 const WITHDRAW_FIELDS = ["type", "hyperliquidChain", "signatureChainId", "destination", "amount", "time"];
 
-export type HypercoreLimits = { maxLeverage: number; maxOrderUsd: number; sellLimits: Readonly<Record<string, bigint>> };
+export type HypercoreLimits = { maxLeverage: number; maxOrderUsd: number | null; sellLimits: Readonly<Record<string, bigint>> };
 export type HypercoreWithdrawPolicy = { owner: string; withdrawAllowlist: readonly string[]; maxWithdrawUsd: number; isMainnet: boolean };
 
 export function hypercoreSellKey(asset: number): string {
@@ -66,6 +66,7 @@ export function assertHyperliquidSigning(action: { type: string }, limits: Hyper
       if (units > limit) refuse(`${units} of ${key} is above its ${limit} limit`);
     }
     if (!(notional > 0)) refuse("order notional is not positive");
+    if (limits.maxOrderUsd === null) refuse("MAX_USD_PER_TRADE is not set");
     if (notional > limits.maxOrderUsd) refuse(`order notional ${notional} USD exceeds the ${limits.maxOrderUsd} USD signing policy`);
     return;
   }

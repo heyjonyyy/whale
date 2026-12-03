@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { QUOTE_ASSETS } from "../src/chains.js";
-import { hyperMarketAt, landedSend } from "./fixtures.js";
+import { CAPS, hyperMarketAt, landedSend } from "./fixtures.js";
 import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { raceProviderQuotes, resetProviderGuards } from "../src/aggregators.js";
 import { holdingFitsChain, holdingsForTrade } from "../src/balances.js";
@@ -59,7 +59,7 @@ function asSwap(key: string, token: TokenRecord, alternates: readonly TokenRecor
   return {
     idempotencyKey: key,
     side: "buy",
-    notionalUsd: config.maxUsdPerTrade,
+    notionalUsd: config.maxUsdPerTrade ?? 5,
     slippageBps: config.maxSlippageBps,
     token: map(token),
     holdings,
@@ -326,7 +326,7 @@ test("an untagged holding funds an alternate chain", async () => {
     decimals: 6,
   };
   const solHolding = { ...holding, address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" };
-  const config = loadConfig({
+  const config = loadConfig({ ...CAPS,
     EXECUTOR_AUTH_TOKEN: auth, RESOLVER_AUTH_TOKEN: "resolver-token-123456",
     WHALE_BROADCAST: "true",
     RESOLVER_URL: "http://resolver.railway.internal:8080",
@@ -451,7 +451,7 @@ test("a null or thrown read skips that holding and the other chain still quotes"
 
   resetExecutorState();
   const auth = "0123456789abcdef";
-  const config = loadConfig({
+  const config = loadConfig({ ...CAPS,
     EXECUTOR_AUTH_TOKEN: auth, RESOLVER_AUTH_TOKEN: "resolver-token-123456",
     WHALE_BROADCAST: "true",
     RESOLVER_URL: "http://resolver.railway.internal:8080",
@@ -736,14 +736,14 @@ test("a flagged alternate is never quoted or sent, and a disabled hypercore rout
 
 test("SOLANA_PROGRAM_ALLOWLIST adds to the base programs", () => {
   const extra = "Extra111111111111111111111111111111111111";
-  const config = loadConfig({ SOLANA_PROGRAM_ALLOWLIST: extra });
+  const config = loadConfig({ ...CAPS, SOLANA_PROGRAM_ALLOWLIST: extra });
   assert.equal(config.solanaProgramAllowlist.includes(JUPITER_PROGRAM_ID), true);
   assert.equal(config.solanaProgramAllowlist.includes(extra), true);
 });
 
 test("a bad jupiter body does not abort the other quotes", async () => {
   resetProviderGuards();
-  const config = loadConfig({ OKX_API_KEY: "k", OKX_API_SECRET: "s", OKX_API_PASSPHRASE: "p" });
+  const config = loadConfig({ ...CAPS, OKX_API_KEY: "k", OKX_API_SECRET: "s", OKX_API_PASSPHRASE: "p" });
   const quote = await raceProviderQuotes(
     config,
     { sellAddress: "in", buyAddress: "out", sellAmount: "1000", chain: { kind: "solana" } },
@@ -793,11 +793,11 @@ test("spl recovery pays the destination associated token account", async () => {
     }).compileToV0Message(),
   ).serialize();
   const calls: string[] = [];
-  const allowed = withPolicy(signer(calls, payer.publicKey.toBase58()), loadConfig({ OWNER_WITHDRAW_ADDRESSES: destination.toBase58() }));
+  const allowed = withPolicy(signer(calls, payer.publicKey.toBase58()), loadConfig({ ...CAPS, OWNER_WITHDRAW_ADDRESSES: destination.toBase58() }));
   await allowed.signSolana(raw);
   assert.deepEqual(calls, ["solana"]);
   const stranger = Keypair.generate().publicKey;
-  const denied = withPolicy(signer(calls, payer.publicKey.toBase58()), loadConfig({ OWNER_WITHDRAW_ADDRESSES: stranger.toBase58() }));
+  const denied = withPolicy(signer(calls, payer.publicKey.toBase58()), loadConfig({ ...CAPS, OWNER_WITHDRAW_ADDRESSES: stranger.toBase58() }));
   await assert.rejects(() => denied.signSolana(raw), /not allowlisted/);
   assert.deepEqual(calls, ["solana"]);
 });

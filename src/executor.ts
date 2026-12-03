@@ -1,7 +1,7 @@
 import type { BalanceReader } from "./balances.js";
 import type { ChainRef, ExecutionReport, Latency, PricedRoute, RouteLeg, RouteQuote, SendResult, SwapIntent, TxRecord } from "./domain.js";
 import { addressKey } from "./chains.js";
-import { checkLimits, type LimitConfig, type Liquidity } from "./limits.js";
+import { checkLimits, liveCaps, type LimitConfig, type Liquidity } from "./limits.js";
 import { stamp } from "./latency.js";
 import type { PriceOf } from "./prices.js";
 import { spendDay, type SpendScope } from "./spend.js";
@@ -291,6 +291,8 @@ export async function execute(intent: SwapIntent, deps: ExecutorDeps): Promise<E
     reportsOf(deps).set(intent.idempotencyKey, report);
     return report;
   }
+  const unset = deps.mode === "live" ? liveCaps(deps.config) : null;
+  if (typeof unset === "string") return blockReport(intent, deps, { alertReceivedMs: intent.receivedAtMs }, intent.token.chainKey, unset);
   if (flagged(deps, intent.token.chainKey, intent.token.address)) {
     const report = skipped(intent, { alertReceivedMs: intent.receivedAtMs }, "token flagged for a transfer shortfall", intent.token.chainKey, deps.mode);
     reportsOf(deps).set(intent.idempotencyKey, report);
