@@ -84,7 +84,12 @@ const totals = {};
 for (const clone of found) totals[clone.pair] = (totals[clone.pair] ?? 0) + clone.size;
 
 const WHY = "Clones that were already in the tree when this check landed. Each entry may shrink, never grow, and no pair is added. Remove a clone by moving the shared part into one function, then run node scripts/check-duplicates.mjs --update.";
-const saved = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : null;
+let saved = null;
+try {
+  saved = JSON.parse(readFileSync(BASELINE, "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 const baseline = saved?.pairs ?? {};
 
 if (process.argv.includes("--update")) {
