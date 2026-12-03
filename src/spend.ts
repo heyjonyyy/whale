@@ -158,8 +158,12 @@ export function killSwitchOn(envOn: boolean, rowEnabled: boolean | null): boolea
   return envOn || rowEnabled === true;
 }
 
-export function createMemoryJournal() {
-  const rows = new Map<string, { usd: number; day: string; status: SpendStatus; strategyId: string }>();
+export type SpendRow = { usd: number; day: string; status: SpendStatus; strategyId: string };
+export type SpendRowStore = { read(): Map<string, SpendRow>; write(rows: ReadonlyMap<string, SpendRow>): void };
+
+export function createMemoryJournal(store?: SpendRowStore) {
+  const held = new Map<string, SpendRow>();
+  const current = () => store?.read() ?? held;
   let tail = Promise.resolve();
   const lock = <T>(fn: () => T): Promise<T> => {
     const run = tail.then(fn, fn);
@@ -172,6 +176,7 @@ export function createMemoryJournal() {
   return {
     reserve(key: string, usd: number, day: string, cap: number, scope?: SpendScope) {
       return lock(() => {
+        const rows = current();
         const existing = heldStatus([key, legacyListingKey(key)].map((item) => (item === null ? undefined : rows.get(item)?.status)));
         const strategyId = scope?.strategyId ?? LISTING_SCOPE;
         let spent = 0;
@@ -182,14 +187,20 @@ export function createMemoryJournal() {
           if (row.strategyId === strategyId) scopedSpent += row.usd;
         }
         const decision = reserveDecision({ existing, spent, usd, cap, scoped: scope ? { spent: scopedSpent, cap: scope.capUsd } : undefined });
-        if (decision === "reserved") rows.set(key, { usd, day, status: "reserved", strategyId });
+        if (decision === "reserved") {
+          rows.set(key, { usd, day, status: "reserved", strategyId });
+          store?.write(rows);
+        }
         return decision;
       });
     },
     settle(key: string, status: "committed" | "released") {
       return lock(() => {
+        const rows = current();
         const row = rows.get(key);
-        if (row?.status === "reserved") row.status = status;
+        if (row?.status !== "reserved") return;
+        row.status = status;
+        store?.write(rows);
       });
     },
   };
@@ -202,7 +213,7 @@ export type SpendJournal = {
   record: (idempotencyKey: string, tx: TxRecord) => Promise<void>;
 };
 
-export function spendJournal(databaseUrl: string | null, dailyUsdCap: number | null, day: () => string): SpendJournal {
+export function spendJournal(databaseUrl: string | null, dailyUsdCap: number | null, day: () => string, store?: SpendRowStore): SpendJournal {
   if (dailyUsdCap === null) {
     return { reserve: async () => "cap", commit: async () => undefined, release: async () => undefined, record: async () => undefined };
   }
@@ -214,7 +225,7 @@ export function spendJournal(databaseUrl: string | null, dailyUsdCap: number | n
       record: (key, tx) => recordTx(databaseUrl, key, tx),
     };
   }
-  const memory = createMemoryJournal();
+  const memory = createMemoryJournal(store);
   return {
     reserve: (key, usd, scope) => memory.reserve(key, usd, day(), dailyUsdCap, scope),
     commit: (key) => memory.settle(key, "committed"),

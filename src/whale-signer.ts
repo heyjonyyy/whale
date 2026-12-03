@@ -26,7 +26,7 @@ const keystoreAddresses = z
   .loose();
 
 export type KeystorePublic = { evmAddress: string; solanaAddress: string; bitcoinPublicKey: string | null };
-export type WhaleSignerSetup = KeystorePublic & { token: string; port: number; answerTimeoutMs: number };
+export type WhaleSignerSetup = KeystorePublic & { token: string; port: number; answerTimeoutMs: number; spendFile?: string };
 
 function readKeystoreAddresses(keystore: string): z.infer<typeof keystoreAddresses> {
   const addresses = keystoreAddresses.safeParse(JSON.parse(readFileSync(keystore, "utf8")));
@@ -57,7 +57,7 @@ export function whaleSignerSetup(env: NodeJS.ProcessEnv): WhaleSignerSetup | nul
   if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error("WHALE_SIGNER_PORT must be a TCP port");
   const answerTimeoutMs = Number(env.WHALE_SIGNER_TIMEOUT_MS ?? "45000");
   if (!Number.isInteger(answerTimeoutMs) || answerTimeoutMs < 1_000) throw new Error("WHALE_SIGNER_TIMEOUT_MS must be at least 1000");
-  return { ...addresses, token, port, answerTimeoutMs };
+  return { ...addresses, token, port, answerTimeoutMs, spendFile: path.join(parsed.dir, `${parsed.name}.spend.json`) };
 }
 
 const evmResult = z.object({ signedTransaction: z.string() });
