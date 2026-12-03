@@ -1,10 +1,12 @@
 import { randomBytes } from "node:crypto";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
 import type { GatewayConfig } from "./config.js";
 import { perMinute, requireSession } from "./http.js";
 import { clientResolver, fetchMetadataDocument, isLoopbackRedirect, redirectMatches, registerClient, registrationSchema, type MetadataFetch } from "./oauth-clients.js";
+import { DEVICE_GRANT, pollDevice } from "./device-store.js";
+import type { NewAgent } from "./agents.js";
 import { approveRequest, createRequest, denyRequest, exchangeCode, pendingRequest, refreshTokens, revokeToken } from "./oauth-store.js";
 import { agentLimitsSchema, limitsWithin } from "./policy.js";
 import { listWallets } from "./wallets.js";
@@ -23,6 +25,29 @@ const authorizeQuery = z.object({
   resource: z.string().max(512).optional(),
 });
 const tokenBody = z.record(z.string(), z.string());
+
+// The owner's answer to any agent connection: a signed-in session, a wallet of theirs, and limits inside its policy.
+export async function consentOf(
+  pool: pg.Pool,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  keyOf: (params: unknown) => string | null,
+): Promise<{ key: string; input: NewAgent } | null> {
+  const session = await requireSession(pool, request, reply);
+  if (!session) return null;
+  const key = keyOf(request.params);
+  const body = approveBody.safeParse(request.body);
+  if (!key || !body.success) return (await reply.code(400).send({ error: "invalid_request" }), null);
+  const wallet = (await listWallets(pool, session.accountId, body.data.walletId))[0];
+  if (!wallet) return (await reply.code(404).send({ error: "not_found" }), null);
+  const outside = limitsWithin(body.data.limits, wallet.policy);
+  if (outside) return (await reply.code(400).send({ error: "limits_outside_policy", detail: outside }), null);
+  return { key, input: { accountId: session.accountId, walletId: wallet.id, name: body.data.name, limits: body.data.limits } };
+}
+
+export function frozen(reply: FastifyReply, config: GatewayConfig, walletId: string, retry: string): FastifyReply {
+  return reply.code(409).send({ error: "wallet_frozen", detail: `unfreeze it at ${new URL(`/wallets/${walletId}`, config.publicUrl)} with your passkey, then ${retry}` });
+}
 
 function cors(reply: FastifyReply): FastifyReply {
   return reply.header("access-control-allow-origin", "*").header("access-control-allow-methods", "GET, POST, OPTIONS").header("access-control-allow-headers", "content-type, authorization, mcp-protocol-version");
@@ -52,8 +77,9 @@ export function registerOAuthRoutes(app: FastifyInstance, deps: { config: Gatewa
       token_endpoint: endpoint("/oauth/token"),
       registration_endpoint: endpoint("/oauth/register"),
       revocation_endpoint: endpoint("/oauth/revoke"),
+      device_authorization_endpoint: endpoint("/oauth/device_authorization"),
       response_types_supported: ["code"],
-      grant_types_supported: ["authorization_code", "refresh_token"],
+      grant_types_supported: ["authorization_code", "refresh_token", DEVICE_GRANT],
       code_challenge_methods_supported: ["S256"],
       token_endpoint_auth_methods_supported: ["none"],
       revocation_endpoint_auth_methods_supported: ["none"],
@@ -104,18 +130,11 @@ export function registerOAuthRoutes(app: FastifyInstance, deps: { config: Gatewa
   });
 
   app.post("/api/oauth/requests/:id/approve", { config: perMinute(10) }, async (request, reply) => {
-    const session = await requireSession(pool, request, reply);
-    if (!session) return reply;
-    const params = requestId.safeParse(request.params);
-    const body = approveBody.safeParse(request.body);
-    if (!params.success || !body.success) return reply.code(400).send({ error: "invalid_request" });
-    const wallet = (await listWallets(pool, session.accountId, body.data.walletId))[0];
-    if (!wallet) return reply.code(404).send({ error: "not_found" });
-    const outside = limitsWithin(body.data.limits, wallet.policy);
-    if (outside) return reply.code(400).send({ error: "limits_outside_policy", detail: outside });
-    const redirect = await approveRequest(pool, { requestId: params.data.id, accountId: session.accountId, walletId: wallet.id, name: body.data.name, limits: body.data.limits, issuer }, now());
+    const consent = await consentOf(pool, request, reply, (params) => requestId.safeParse(params).data?.id ?? null);
+    if (!consent) return reply;
+    const redirect = await approveRequest(pool, { ...consent.input, requestId: consent.key, issuer }, now());
     if (!redirect) return reply.code(404).send({ error: "not_found" });
-    if (typeof redirect !== "string") return reply.code(409).send({ error: "wallet_frozen", detail: `unfreeze it at ${endpoint(`/wallets/${wallet.id}`)} with your passkey, then start the connection again from your app` });
+    if (typeof redirect !== "string") return frozen(reply, config, consent.input.walletId, "start the connection again from your app");
     return { redirect };
   });
 
@@ -131,6 +150,9 @@ export function registerOAuthRoutes(app: FastifyInstance, deps: { config: Gatewa
     } else if (form.grant_type === "refresh_token") {
       if (!form.refresh_token || (form.resource !== undefined && form.resource !== resource)) return reply.code(400).send({ error: "invalid_request" });
       result = await refreshTokens(pool, { refreshToken: form.refresh_token, clientId: form.client_id as string }, now());
+    } else if (form.grant_type === DEVICE_GRANT) {
+      if (!form.device_code) return reply.code(400).send({ error: "invalid_request" });
+      result = await pollDevice(pool, { deviceCode: form.device_code, clientId: form.client_id as string }, now());
     } else {
       return reply.code(400).send({ error: "unsupported_grant_type" });
     }

@@ -1,3 +1,4 @@
+import { open as openFile } from "node:fs/promises";
 import { decodeFunctionData, encodeFunctionData, parseAbi, type Hex } from "viem";
 import type { SendResult } from "../src/domain.js";
 import type { HyperMarketOf } from "../src/executor/hypercore-market.js";
@@ -116,4 +117,14 @@ export function lifiData(functionName: LifiFunction, recipient: string, minOut: 
   const head = [`0x${"00".repeat(32)}`, "whale", "", recipient as Hex, minOut] as const;
   const swapData = functionName.startsWith("swapTokensSingle") ? data[0] : data;
   return encodeFunctionData({ abi: LIFI_ABI, functionName, args: [...head, swapData] } as Parameters<typeof encodeFunctionData>[0]);
+}
+
+// One handle for both reads, so the mode a test checks belongs to the bytes it parses.
+export async function readWithMode(file: string): Promise<{ mode: number; json: Record<string, unknown> }> {
+  const handle = await openFile(file, "r");
+  try {
+    return { mode: (await handle.stat()).mode & 0o777, json: JSON.parse(await handle.readFile("utf8")) };
+  } finally {
+    await handle.close();
+  }
 }

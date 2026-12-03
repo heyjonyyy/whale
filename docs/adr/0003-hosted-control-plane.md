@@ -82,6 +82,7 @@ An agent authenticates in one of two ways:
   - A consent page that shows the client name and the redirect host, warns on `localhost`, and asks for the wallet and the agent limits before any redirect to Google.
 
   An unknown user signs in with Google during that flow, so "connect from the MCP client" also creates the account. No MCP tool creates accounts.
+- **Device code** (RFC 8628) for `whale login` on a machine with no browser. The CLI is the one public client `whale-cli`, of kind `device`, with no redirect URI, so the code flow refuses it. It gets a device code and an 8-letter user code that live 10 minutes. The owner enters the user code on `/device` with a signed-in session, sees the device name and the address the request came from, and picks the wallet and limits as on the consent page. No passkey is asked, the same as the consent page and an API key, because the agent stays inside limits the owner just set. The CLI polls `/oauth/token` every 5 seconds and gets the same access and refresh tokens as an OAuth client. A device code redeems once. A second redemption revokes every token it minted.
 
 The MCP endpoint is `POST /mcp` with JSON responses. It checks `Origin`, accepts only `Authorization: Bearer`, and never forwards the agent's token to a vendor. Its tools are the existing six, scoped to the agent's wallet, plus `account_status`, `deposit_address`, and `request_approval`.
 

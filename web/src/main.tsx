@@ -4,6 +4,7 @@ import { api, type Me } from "./api.js";
 import { Activity } from "./pages/Activity.js";
 import { Approvals } from "./pages/Approvals.js";
 import { Connect } from "./pages/Connect.js";
+import { Device } from "./pages/Device.js";
 import { Login } from "./pages/Login.js";
 import { Settings } from "./pages/Settings.js";
 import { WalletDetail } from "./pages/WalletDetail.js";
@@ -33,6 +34,7 @@ function App() {
   if (path === "/connect") page = <Connect requestId={query.get("request") ?? ""} />;
   else if (me === undefined) page = <p className="muted">Loading…</p>;
   else if (me === null || path === "/login") page = <Login error={query.get("error")} returnTo={path === "/login" ? "/" : `${path}${window.location.search}`} />;
+  else if (path === "/device") page = <Device initialCode={query.get("code") ?? ""} />;
   else if (path === "/approvals") page = <Approvals />;
   else if (path === "/activity") page = <Activity />;
   else if (path === "/settings") page = <Settings />;

@@ -12,6 +12,7 @@ import { registerApprovalRoutes } from "./routes-approvals.js";
 import { registerWebhookRoutes } from "./routes-webhooks.js";
 import { registerSignerRoutes } from "./routes-signers.js";
 import { registerOAuthRoutes } from "./routes-oauth.js";
+import { registerDeviceRoutes } from "./routes-device.js";
 import { delegationFromEnv, turnkeyParentFromEnv, type DelegationConfig, type TurnkeyParent } from "./turnkey.js";
 import { registerPasskeyRoutes } from "./routes-passkeys.js";
 import { registerPolicyRoutes } from "./routes-policy.js";
@@ -54,6 +55,7 @@ export async function buildGateway(deps: GatewayDeps): Promise<FastifyInstance> 
     delegation: deps.delegation !== undefined ? deps.delegation : delegationFromEnv(process.env),
   });
   registerOAuthRoutes(app, { config: deps.config, pool: deps.pool, now, ...(deps.fetchDocument ? { fetchDocument: deps.fetchDocument } : {}) });
+  registerDeviceRoutes(app, { config: deps.config, pool: deps.pool, now });
   registerMcpRoutes(app, { config: deps.config, pool: deps.pool, ...(deps.fetch402 ? { fetch402: deps.fetch402 } : {}), executor: deps.executor ?? (deps.config.executor ? executorClient(deps.config.executor, fetchImpl) : null) });
   if (deps.webDir !== undefined) registerStatic(app, deps.webDir);
   return app;
