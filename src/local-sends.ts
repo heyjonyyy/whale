@@ -17,6 +17,8 @@ import { checkedDecimals } from "./token-decimals.js";
 import { withTimeout } from "./timeout.js";
 import { readVendorText, vendorResponse } from "./vendor-fetch.js";
 import { liveTierBlocked, sendBlock } from "./support.js";
+import { spendDay, spendJournal } from "./spend.js";
+import { fileSpendRows } from "./spend-file.js";
 import { WSOL_MINT } from "./signing-policy.js";
 import type { SignerQueue } from "./signer-queue.js";
 import { SignerRefusal, whaleSigner, type SignerJobRecord, type WhaleSignerSetup } from "./whale-signer.js";
@@ -84,7 +86,10 @@ export function localSender(env: NodeJS.ProcessEnv, queue: SignerQueue, setup: W
   const addresses = { evm: setup.evmAddress, solana: setup.solanaAddress };
   const signerFor = (jobs: SignerJobRecord[]): TransactionSigner => withPolicy(whaleSigner(queue, addresses, jobs), config);
   const reader = signerFor([]);
-  const executor = createExecutor(config, reader, config.live ? config.databaseUrl : null, {
+  const database = config.live ? config.databaseUrl : null;
+  const spend = !database && setup.spendFile ? spendJournal(null, config.dailyUsdCap, () => spendDay(new Date(), config.spendTimezone), fileSpendRows(setup.spendFile)) : undefined;
+  const executor = createExecutor(config, reader, database, {
+    spend,
     priceOf: () => null,
     balances: createBalanceCache(chainReader(config, reader), config.balanceCacheMs),
     secrets,

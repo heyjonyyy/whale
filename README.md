@@ -61,7 +61,7 @@ Set `WHALE_SIGNER_KEYSTORE` to a whale-signer keystore and the stdio MCP server 
 3. Whale hands the job to whale-signer. Its refusal is a tool error that names the job and the signer's reasons. Whale verifies every signature against the keystore's address.
 4. With `WHALE_BROADCAST` unset, the result is `signed` with the job id and hash. The signed bytes are not returned and nothing is sent.
 
-The daily USD total for local sends lives in the MCP process and starts at zero when it restarts. whale-signer's own ledger is the limit that survives a restart.
+The daily USD total for local sends is kept in `<keystore name>.spend.json` beside `WHALE_SIGNER_KEYSTORE`, so a restarted MCP server counts what was already spent today. With `WHALE_BROADCAST` and `DATABASE_URL` set, it is kept in Postgres instead. Whale refuses every live local send while that file is not a Whale spend file. whale-signer's own ledger is a second limit, and it also survives a restart.
 
 ## Live bridges
 

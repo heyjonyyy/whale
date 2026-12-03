@@ -135,11 +135,11 @@ export function createExecutor(
   config: AppConfig,
   signer: TransactionSigner | null,
   db: string | null,
-  opts: { priceOf?: PriceOf; balances?: BalanceCache | null; secrets?: readonly string[] } = {},
+  opts: { priceOf?: PriceOf; balances?: BalanceCache | null; secrets?: readonly string[]; spend?: SpendJournal } = {},
 ): ExecutorInstance {
   const state = createExecutorState();
   const secrets = opts.secrets ?? configSecrets(config).filter((item) => item.length >= 8);
-  const spend = executorJournal(config, db);
+  const spend = opts.spend ?? executorJournal(config, db);
   const runtime = deps(config, signer, secrets, txJournal({ ...config, databaseUrl: db }, () => undefined), opts.priceOf ?? (() => null), opts.balances ?? null, { state, databaseUrl: db, journal: spend });
   return {
     config,
