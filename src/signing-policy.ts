@@ -3,8 +3,10 @@ import { decodeFunctionData, erc20Abi, type Hex } from "viem";
 import { isAllowanceHolderExec, swapTerms, type SwapTerms } from "./signing-policy/swap-terms.js";
 import { bridgeSpenders, checkBridge } from "./signing-policy/bridge-terms.js";
 import { lifiCharge, lifiStepRefusal } from "./signing-policy/lifi-steps.js";
-import { chainByEvmId, CHAINS, L1_DATA_FEE_CHAIN_IDS, type EvmFeeLimit } from "./chains.js";
+import { ATA_PROGRAM, COMPUTE_BUDGET_PROGRAM, JITO_TIP_ACCOUNTS, JUPITER_PROGRAM_ID, SYSTEM_PROGRAM, TOKEN_2022_PROGRAM, TOKEN_PROGRAM, WSOL_MINT, associatedTokenAddress, evmChainIds, wrappedSolAccount } from "./signing-policy/constants.js";
+import { chainByEvmId, L1_DATA_FEE_CHAIN_IDS, type EvmFeeLimit } from "./chains.js";
 
+export * from "./signing-policy/constants.js";
 export * from "./signing-policy/swap-terms.js";
 export * from "./signing-policy/lifi-steps.js";
 export * from "./signing-policy/bridge-terms.js";
@@ -13,48 +15,12 @@ export * from "./signing-policy/turnkey.js";
 export * from "./signing-policy/hypercore.js";
 export * from "./signing-policy/bitcoin.js";
 
-export const JUPITER_PROGRAM_ID = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
-const SYSTEM_PROGRAM = "11111111111111111111111111111111";
-const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
-export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
-export const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
-
-export const SOLANA_BASE_PROGRAMS = [JUPITER_PROGRAM_ID, SYSTEM_PROGRAM, COMPUTE_BUDGET_PROGRAM, TOKEN_PROGRAM, TOKEN_2022_PROGRAM, ATA_PROGRAM] as const;
-
-export const DEFAULT_MAX_VALUE_WEI = 2_000_000_000_000_000n;
-export const WSOL_MINT = "So11111111111111111111111111111111111111112";
 const SOLANA_QUOTE_MINTS = [WSOL_MINT, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"] as const;
-export const JITO_TIP_ACCOUNTS = [
-  "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
-  "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
-  "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
-  "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
-  "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
-  "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
-  "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
-  "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT",
-] as const;
-
-export function wrappedSolAccount(owner: string): string {
-  return associatedTokenAddress(owner, WSOL_MINT, TOKEN_PROGRAM);
-}
-
-export function associatedTokenAddress(owner: string, mint: string, program: string): string {
-  return PublicKey.findProgramAddressSync(
-    [new PublicKey(owner).toBuffer(), new PublicKey(program).toBuffer(), new PublicKey(mint).toBuffer()],
-    new PublicKey(ATA_PROGRAM),
-  )[0].toBase58();
-}
 
 export type EvmPurpose = "swap" | "approve" | "revoke" | "withdraw" | "bridge";
 export type EvmApproval = { token: string; amount: bigint };
 
 const EXACT_APPROVAL_LIMIT = 2n ** 255n;
-
-export function evmChainIds(): number[] {
-  return CHAINS.flatMap((chain) => (chain.chain.kind === "evm" ? [chain.chain.chainId] : []));
-}
 
 export function routersForChain(allowlist: Readonly<Record<number, readonly string[]>>, chainId: number): readonly string[] {
   return allowlist[chainId] ?? [];

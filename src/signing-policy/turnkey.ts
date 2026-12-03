@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 import { DEFAULT_EVM_FEE_LIMITS, L1_DATA_FEE_CHAIN_IDS, TURNKEY_EXCLUDED_CHAIN_IDS, type EvmFeeLimit } from "../chains.js";
-import { DEFAULT_MAX_VALUE_WEI, JITO_TIP_ACCOUNTS, SOLANA_BASE_PROGRAMS, evmChainIds, wrappedSolAccount } from "../signing-policy.js";
+import { DEFAULT_MAX_VALUE_WEI, JITO_TIP_ACCOUNTS, SOLANA_BASE_PROGRAMS, evmChainIds, wrappedSolAccount } from "./constants.js";
 
 export { DEFAULT_MAX_VALUE_WEI };
 
