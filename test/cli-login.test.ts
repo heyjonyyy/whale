@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { credentialsPath, login } from "../src/login.js";
+import { readWithMode } from "./fixtures.js";
 
 const DEVICE_CODE = "d".repeat(43);
 const TOKENS = { access_token: "wat_0123456789abcdef_access", refresh_token: "wrt_0123456789abcdef_refresh", expires_in: 3600, token_type: "Bearer", scope: "wallet" };
@@ -57,8 +58,8 @@ test("login polls at the gateway's interval, backs off on slow_down, and writes 
   assert.equal(posts[0]?.url, "https://whale.example/oauth/device_authorization");
   assert.deepEqual([posts[0]?.body.get("client_id"), posts[0]?.body.get("device_name")], ["whale-cli", "vps-01"]);
   assert.equal(posts[1]?.body.get("grant_type"), "urn:ietf:params:oauth:grant-type:device_code");
-  assert.equal((await stat(file)).mode & 0o777, 0o600);
-  const onDisk = JSON.parse(await readFile(file, "utf8"));
+  const { mode, json: onDisk } = await readWithMode(file);
+  assert.equal(mode, 0o600);
   assert.deepEqual([onDisk.accessToken, onDisk.refreshToken, onDisk.clientId], [TOKENS.access_token, TOKENS.refresh_token, "whale-cli"]);
   assert.equal(stored.gateway, "https://whale.example");
   const output = printed.join("");

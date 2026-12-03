@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { mkdtemp, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { buildGateway } from "../src/gateway/app.js";
 import { createWallet } from "../src/gateway/wallets.js";
 import { login } from "../src/login.js";
+import { readWithMode } from "./fixtures.js";
 import { gatewayConfig, ORIGIN, signedInAccount } from "./gateway-fixtures.js";
 import { migratedSchema, TEST_DATABASE_URL } from "./pg-schema.js";
 
@@ -135,9 +136,9 @@ test("`whale login` against a live gateway prints the code, stores tokens 0600, 
       },
     });
     assert.ok(approved);
-    assert.equal((await stat(credentialsPath)).mode & 0o777, 0o600);
+    const { mode, json: stored } = await readWithMode(credentialsPath);
+    assert.equal(mode, 0o600);
     assert.equal((await stat(path.dirname(credentialsPath))).mode & 0o777, 0o700);
-    const stored = JSON.parse(await readFile(credentialsPath, "utf8"));
     assert.deepEqual([stored.gateway, stored.clientId, stored.accessToken], [address, "whale-cli", credentials.accessToken]);
     const output = printed.join("");
     assert.match(output, new RegExp(`${ORIGIN}/device`));
