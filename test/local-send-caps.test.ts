@@ -153,6 +153,20 @@ test("concurrent live transfers reserve the daily cap before signing, so four 4.
     assert.equal((await one("c5")).reason, "daily cap 10 USD");
   }));
 
+test("a live transfer with no caps set is refused before any signer job", () =>
+  withLocalSender({}, async (send, chain, jobs) => {
+    const result = await send({ kind: "transfer", idempotencyKey: "no-caps", mode: "live", asset: onBase(ETH, "ETH", 18), to: DEST, amount: "1000000000000000" });
+    assert.deepEqual([result.status, result.reason], ["skipped", "MAX_USD_PER_TRADE is not set, so live sends are refused"]);
+    assert.deepEqual([jobs.length, chain.sent.length], [0, 0]);
+  }));
+
+test("a live transfer with MAX_USD_PER_TRADE but no DAILY_USD_CAP is refused before any signer job", () =>
+  withLocalSender({ MAX_USD_PER_TRADE: "5" }, async (send, chain, jobs) => {
+    const result = await send({ kind: "transfer", idempotencyKey: "no-daily", mode: "live", asset: onBase(ETH, "ETH", 18), to: DEST, amount: "1000000000000000" });
+    assert.deepEqual([result.status, result.reason], ["skipped", "DAILY_USD_CAP is not set, so live sends are refused"]);
+    assert.deepEqual([jobs.length, chain.sent.length], [0, 0]);
+  }));
+
 test("a refused or held transfer gives its reservation back", () =>
   withLocalSender({ MAX_USD_PER_TRADE: "5", DAILY_USD_CAP: "5" }, async (send) => {
     const first = await send({ kind: "transfer", idempotencyKey: "h1", mode: "live", asset: onBase(ETH, "ETH", 18), to: DEST, amount: "1500000000000000" });
@@ -190,7 +204,7 @@ test("a live swap on a chain whose support tier is not live is refused before an
     }
     assert.equal(jobs.length, 0);
     assert.deepEqual(chain.sent, []);
-    const config = loadConfig({ SUPPORT_TIERS: "base:dry_run", ENABLED_CHAINS: "base", TOKEN_SCREENING: "false" });
+    const config = loadConfig({ SUPPORT_TIERS: "base:dry_run", ENABLED_CHAINS: "base", TOKEN_SCREENING: "false", MAX_USD_PER_TRADE: "5", DAILY_USD_CAP: "25" });
     const executor = createExecutor(config, null, null);
     const sends: string[] = [];
     const { supportTierFor: _ignored, ...deps } = liveSwapDeps(sends);

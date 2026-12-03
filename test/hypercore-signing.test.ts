@@ -11,7 +11,7 @@ import { Secret } from "../src/redact.js";
 import { createMemoryWithdrawJournal } from "../src/withdraw-journal.js";
 import { execute, resetExecutorState, type ExecutorDeps, type SendRequest } from "../src/executor.js";
 import type { SwapIntent } from "../src/domain.js";
-import { hyperMarketAt } from "./fixtures.js";
+import { CAPS, hyperMarketAt } from "./fixtures.js";
 
 const SDK_KEY = new Secret(`0x${"0123456789".repeat(6)}0123`);
 const WALLET_KEY = `0x${"11".repeat(32)}` as Hex;
@@ -94,7 +94,7 @@ test("the withdraw policy pays only this wallet or the allowlist, within the cap
 });
 
 function wallet() {
-  const config = loadConfig({ HYPERLIQUID_API_URL: TESTNET, OWNER_WITHDRAW_ADDRESSES: LISTED, MAX_WITHDRAW_AMOUNT: "25", MAX_WITHDRAW_DAILY_AMOUNT: "30" });
+  const config = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: TESTNET, OWNER_WITHDRAW_ADDRESSES: LISTED, MAX_WITHDRAW_AMOUNT: "25", MAX_WITHDRAW_DAILY_AMOUNT: "30" });
   const signer = withPolicy(keystoreSigner({ evm: new Secret(WALLET_KEY), solana: null, hyperliquid: null, evmAddress: privateKeyToAccount(WALLET_KEY).address, solanaAddress: null }), config);
   const posts: { url: string; body: { action: Parameters<typeof withdrawTypedData>[0]; nonce: number; signature: { r: Hex; s: Hex; v: number } } }[] = [];
   let reply: unknown = { status: "ok", response: { type: "default" } };
@@ -170,17 +170,17 @@ test("a HyperCore perp sell with no long opens a short, as on main, and the sign
 });
 
 test("HYPERCORE_SELL_LIMITS sets each perp and spot sell size limit in 1e-8 units, refuses keys no sell would use, and the policy refuses a sell without one", async () => {
-  assert.deepEqual(loadConfig({}).hypercoreSellLimits, {});
-  assert.deepEqual(loadConfig({ HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"500000000"}' }).hypercoreSellLimits, { "hypercore:perp:4:sold": 500_000_000n });
-  assert.throws(() => loadConfig({ HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"5.5"}' }), /^Error: HYPERCORE_SELL_LIMITS/);
-  assert.throws(() => loadConfig({ HYPERCORE_SELL_LIMITS: '{"hypercore:spot:4:sold":"5"}' }), /^Error: HYPERCORE_SELL_LIMITS/);
-  assert.deepEqual(loadConfig({ HYPERCORE_SELL_LIMITS: '{"hypercore:spot:10107:sold":"500000000","hypercore:perp:0:sold":"1"}' }).hypercoreSellLimits, { "hypercore:spot:10107:sold": 500_000_000n, "hypercore:perp:0:sold": 1n });
+  assert.deepEqual(loadConfig({ ...CAPS }).hypercoreSellLimits, {});
+  assert.deepEqual(loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"500000000"}' }).hypercoreSellLimits, { "hypercore:perp:4:sold": 500_000_000n });
+  assert.throws(() => loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"5.5"}' }), /^Error: HYPERCORE_SELL_LIMITS/);
+  assert.throws(() => loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: '{"hypercore:spot:4:sold":"5"}' }), /^Error: HYPERCORE_SELL_LIMITS/);
+  assert.deepEqual(loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: '{"hypercore:spot:10107:sold":"500000000","hypercore:perp:0:sold":"1"}' }).hypercoreSellLimits, { "hypercore:spot:10107:sold": 500_000_000n, "hypercore:perp:0:sold": 1n });
   for (const key of ["hypercore:perp:04:sold", "hypercore:spot:010107:sold", "hypercore:perp:99999:sold", "hypercore:perp:10000:sold", "hypercore:spot:9999:sold", "hypercore:spot:100000:sold", "hypercore:perp:100000:sold", "hypercore:usdc"]) {
-    assert.throws(() => loadConfig({ HYPERCORE_SELL_LIMITS: JSON.stringify({ [key]: "5" }) }), (error: unknown) => error instanceof Error && error.message.startsWith(`HYPERCORE_SELL_LIMITS key ${key} `), key);
+    assert.throws(() => loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: JSON.stringify({ [key]: "5" }) }), (error: unknown) => error instanceof Error && error.message.startsWith(`HYPERCORE_SELL_LIMITS key ${key} `), key);
   }
   const material = { evm: null, solana: null, hyperliquid: new Secret(WALLET_KEY), evmAddress: null, solanaAddress: null };
   const short = buildOrder({ asset: 4, isBuy: false, limitPx: 1, size: 5 });
-  await assert.rejects(() => withPolicy(keystoreSigner(material), loadConfig({})).signHyperliquid(short, 1, false), /^Error: hypercore: no limit is set for hypercore:perp:4:sold$/);
-  const signed = await withPolicy(keystoreSigner(material), loadConfig({ HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"500000000"}' })).signHyperliquid(short, 1, false);
+  await assert.rejects(() => withPolicy(keystoreSigner(material), loadConfig({ ...CAPS })).signHyperliquid(short, 1, false), /^Error: hypercore: no limit is set for hypercore:perp:4:sold$/);
+  const signed = await withPolicy(keystoreSigner(material), loadConfig({ ...CAPS, HYPERCORE_SELL_LIMITS: '{"hypercore:perp:4:sold":"500000000"}' })).signHyperliquid(short, 1, false);
   assert.deepEqual(signed, await signL1Action(new Secret(WALLET_KEY), short, 1, false));
 });
