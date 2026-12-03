@@ -15,7 +15,7 @@ pub struct Policy {
     settlers: BTreeMap<u64, HashSet<[u8; 20]>>,
     kyber_executors: BTreeMap<u64, HashSet<[u8; 20]>>,
     bridges: BTreeMap<u64, BTreeMap<String, [u8; 20]>>,
-    max_bridge_fee_bps: u128,
+    max_bridge_fee_bps: Option<u128>,
     evm_destinations: HashSet<[u8; 20]>,
     max_value_wei: u128,
     max_fee_wei: u128,
@@ -40,7 +40,6 @@ impl Decision {
     }
 }
 
-const DEFAULT_MAX_BRIDGE_FEE_BPS: u128 = 50;
 const LAMPORTS_PER_SIGNATURE: u128 = 5_000;
 const MAX_TOKEN_ACCOUNT_RENT_LAMPORTS: u128 = (128 + 512) * 6_960;
 const SYSTEM: &str = "11111111111111111111111111111111";
@@ -166,14 +165,16 @@ impl Policy {
             settlers,
             kyber_executors,
             bridges,
-            max_bridge_fee_bps: match evm.get("maxBridgeFeeBps") {
-                None => DEFAULT_MAX_BRIDGE_FEE_BPS,
-                Some(value) => value
-                    .as_u64()
-                    .filter(|bps| *bps <= 10_000)
-                    .map(u128::from)
-                    .ok_or("evm.maxBridgeFeeBps must be a whole number from 0 to 10000")?,
-            },
+            max_bridge_fee_bps: evm
+                .get("maxBridgeFeeBps")
+                .map(|value| {
+                    value
+                        .as_u64()
+                        .filter(|bps| *bps <= 10_000)
+                        .map(u128::from)
+                        .ok_or("evm.maxBridgeFeeBps must be a whole number from 0 to 10000")
+                })
+                .transpose()?,
             evm_destinations: text_list(evm.get("destinations"))
                 .iter()
                 .map(|item| evm::parse_address(item))
@@ -514,7 +515,10 @@ impl Policy {
                 delivered.symbol
             ));
         }
-        let bps = self.max_bridge_fee_bps;
+        let Some(bps) = self.max_bridge_fee_bps else {
+            refuse("evm.maxBridgeFeeBps is not set, so bridges are refused".into());
+            return;
+        };
         match bridge_tokens::meets_floor(sent, delivered, terms.charge.1, terms.min_output, bps) {
             Some(true) => {}
             Some(false) => refuse(format!(

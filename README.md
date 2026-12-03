@@ -14,7 +14,7 @@ The public shape is `WalletCommand` in `src/commands.ts`. An `Asset` names a cha
 | --- | --- |
 | `quote` | A route quote, or `skipped` when no provider is injected. |
 | `swap` | `would_swap` with the best signable route a dry run quotes, or `skipped` with the reason. Nothing is signed or broadcast. With whale-signer, `mode: "live"` and `notionalUsd` run the live path below. |
-| `bridge` | Routes fetched from LI.FI, Across, and Relay, ranked by fee, and a plan. `broadcast` stays false. |
+| `bridge` | Routes fetched from LI.FI, Across, and Relay, ranked by fee, and a plan. `broadcast` stays false. With whale-signer, the MCP `bridge` tool's `mode: "live"` runs the path in [Live bridges](#live-bridges). |
 | `balance` | Holdings for one chain and address. |
 | `perp` | An immediate-or-cancel Hyperliquid perp order sized from `notionalUsd` at the mark price. It needs whale-signer. A dry run returns `would_send` with the planned actions and signs nothing. `mode: "live"` runs the path in [Hyperliquid perps](#hyperliquid-perps). |
 | `perp_positions` | The Hyperliquid perp account: margin, withdrawable, each position with entry, mark, liquidation price, PnL, leverage and funding, and the open orders. Each order is a limit or a trigger order (stop, take profit, or trailing stop) with its trigger price and condition. A trailing stop that waits for activation has no trigger price yet. A stop that has fired and still rests is a limit. A position take-profit or stop has size `entire position`. An order of a shape Whale does not know goes in `unreadableOrders` with its id and the reason, and the positions and margin still read. It reads `HYPERLIQUID_ACCOUNT_ADDRESS`, or whale-signer's EVM address, and moves no money. |
@@ -49,7 +49,7 @@ pnpm run check
 
 ## Still open
 
-Live bridging. `executeBridge` in `src/bridge/execute.ts` signs LI.FI (through its AcrossV4 facet) and Across routes between EVM chains: screening on both chains, the bridge reservation on the spend journal, a simulation of the approval and bridge together, and a signing-policy rule that binds the destination chain, the recipient, the refund address, and the exact charge. The same rule bounds what arrives. The output token must be the same USDC, USDT, or WETH on the destination chain, from the table in `src/signing-policy/bridge-tokens.ts`. The minimum output must be within `MAX_BRIDGE_FEE_BPS` (50) of the charge, and no exclusive relayer may be named. The destination must be an enabled chain. LI.FI's swap-then-bridge call, which LI.FI quotes today with a fee step, signs only when every swap step passes the LI.FI step table. Whale removes the few-second exclusivity window Across adds to its own quotes before it signs, so any relayer may fill. With `WHALE_BROADCAST` unset it stops at a signed, unsent transaction. No MCP tool or CLI command calls it yet, and hosted live sends stay behind gate #80. `bridge` still fetches and ranks routes without signing. Relay stays quote-only, because its deposit names no destination chain or recipient. deBridge is not called, because its fixed fee is charged in the native coin outside the quote and this path has no native price.
+Live bridging. `executeBridge` in `src/bridge/execute.ts` signs LI.FI (through its AcrossV4 facet) and Across routes between EVM chains: screening on both chains, the bridge reservation on the spend journal, a simulation of the approval and bridge together, and a signing-policy rule that binds the destination chain, the recipient, the refund address, and the exact charge. The same rule bounds what arrives. The output token must be the same USDC, USDT, or WETH on the destination chain, from the table in `src/signing-policy/bridge-tokens.ts`. The minimum output must be within `MAX_BRIDGE_FEE_BPS` (50) of the charge, and no exclusive relayer may be named. The destination must be an enabled chain. LI.FI's swap-then-bridge call, which LI.FI quotes today with a fee step, signs only when every swap step passes the LI.FI step table. Whale removes the few-second exclusivity window Across adds to its own quotes before it signs, so any relayer may fill. With `WHALE_BROADCAST` unset it stops at a signed, unsent transaction. The local MCP `bridge` tool calls it in `mode: "live"`, as [Live bridges](#live-bridges) describes. No CLI command calls it, and hosted live sends stay behind gate #80. A dry-run `bridge` still fetches and ranks routes without signing. Relay stays quote-only, because its deposit names no destination chain or recipient. deBridge is not called, because its fixed fee is charged in the native coin outside the quote and this path has no native price.
 
 Host manifests do not forward `WHALE_SIGNER_KEYSTORE` or the cap and allowlist variables a local live send reads. Set them in the environment that starts `mcp-server.js`.
 
@@ -62,6 +62,21 @@ Set `WHALE_SIGNER_KEYSTORE` to a whale-signer keystore and the stdio MCP server 
 4. With `WHALE_BROADCAST` unset, the result is `signed` with the job id and hash. The signed bytes are not returned and nothing is sent.
 
 The daily USD total for local sends lives in the MCP process and starts at zero when it restarts. whale-signer's own ledger is the limit that survives a restart.
+
+## Live bridges
+
+With whale-signer set up as in [Local live sends with whale-signer](#local-live-sends-with-whale-signer), the MCP `bridge` tool takes `mode: "live"` and an `idempotencyKey`. It moves USDC or USDT from whale-signer's EVM address to an `OWNER_WITHDRAW_ADDRESSES` entry on another enabled EVM chain. Whale runs these steps in order:
+1. Whale refuses the bridge while any of `MAX_USD_PER_TRADE`, `DAILY_USD_CAP`, `MAX_BRIDGE_USD`, `DAILY_BRIDGE_USD_CAP`, or `MAX_BRIDGE_FEE_BPS` is unset. It also refuses a chain whose support tier is not `live`.
+2. Whale refuses an amount above `MAX_USD_PER_TRADE` or `MAX_BRIDGE_USD` before it fetches a quote.
+3. Whale takes the cheapest LI.FI or Across quote whose fee is within `MAX_BRIDGE_FEE_BPS`. Relay stays quote-only.
+4. `executeBridge` screens both tokens, reserves the spend on the daily caps, simulates the approval and the bridge, and applies the app signing policy. whale-signer then signs or refuses. A refusal is a tool error.
+5. With `WHALE_BROADCAST` unset, the result is `signed` with the transaction hashes, and nothing is sent.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MAX_BRIDGE_USD` | unset | The most one bridge may move, in USD. It has no default. While it is unset, every live bridge is refused. A dry-run plan still ranks routes, with no amount limit |
+| `DAILY_BRIDGE_USD_CAP` | unset | The most all live bridges may total in one spend day, in USD. Bridges also count against `DAILY_USD_CAP`. It has no default and refuses live bridges the same way |
+| `MAX_BRIDGE_FEE_BPS` | unset | The most a bridge may keep, in bps of the amount sent, from 0 to 10000. It has no default. While it is unset, every live bridge is refused and the app signing policy signs no bridge. whale-signer refuses every bridge while its own `evm.maxBridgeFeeBps` is unset |
 
 ## Hyperliquid perps
 

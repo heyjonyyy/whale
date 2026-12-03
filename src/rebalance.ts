@@ -21,9 +21,9 @@ export type BridgePolicy = {
   allowlist: readonly ChainAddress[];
   senders: readonly ChainAddress[];
   assets: QuoteAssets;
-  maxBridgeUsd: number;
-  maxFeeBps: number;
-  dailyBridgeCap: number;
+  maxBridgeUsd: number | null;
+  maxFeeBps: number | null;
+  dailyBridgeCap: number | null;
 };
 
 export type BridgeRoute = {
@@ -59,7 +59,7 @@ export function bridgeRoute(request: BridgeRequest, policy: BridgePolicy): { kin
   const buy = policy.assets[destination.chainKey]?.find((asset) => asset.symbol === request.asset);
   if (!sell || !buy) return refuse(`${request.asset} is not a quote asset on both ${fromChainKey} and ${destination.chainKey}`);
   const amountInUsd = Number(request.amount) / 10 ** sell.decimals;
-  if (amountInUsd > policy.maxBridgeUsd) return refuse(`${amountInUsd} USD is over the ${policy.maxBridgeUsd} USD bridge cap`);
+  if (policy.maxBridgeUsd !== null && amountInUsd > policy.maxBridgeUsd) return refuse(`${amountInUsd} USD is over the ${policy.maxBridgeUsd} USD bridge cap`);
   return { kind: "route", route: { source, destination, sell, buy, amount: request.amount, amountInUsd } };
 }
 
@@ -69,23 +69,23 @@ export type RebalancePlan =
 
 export function planRebalance(input: {
   quotes: readonly BridgeQuote[];
-  maxBridgeUsd: number;
-  maxFeeBps: number;
+  maxBridgeUsd: number | null;
+  maxFeeBps: number | null;
   spentBridgeUsd: number;
-  dailyBridgeCap: number;
+  dailyBridgeCap: number | null;
   ownAddresses: readonly ChainAddress[];
   allowlist: readonly ChainAddress[];
 }): RebalancePlan {
   if (input.allowlist.length === 0) return { kind: "skip", reason: "bridge allowlist is empty", quote: null };
   const usable = input.quotes.filter((quote) => {
     if (!listed(input.ownAddresses, quote.destination) || !listed(input.allowlist, quote.destination)) return false;
-    if (!(quote.amountInUsd > 0) || quote.amountInUsd > input.maxBridgeUsd) return false;
+    if (!(quote.amountInUsd > 0) || (input.maxBridgeUsd !== null && quote.amountInUsd > input.maxBridgeUsd)) return false;
     const feeBps = (quote.feeUsd / quote.amountInUsd) * 10_000;
-    return Number.isFinite(feeBps) && feeBps <= input.maxFeeBps && quote.feeUsd >= 0;
+    return Number.isFinite(feeBps) && (input.maxFeeBps === null || feeBps <= input.maxFeeBps) && quote.feeUsd >= 0;
   });
   if (usable.length === 0) return { kind: "skip", reason: "no bridge quote inside the fee cap and allowlist", quote: null };
   const next = usable.reduce((best, quote) => (quote.feeUsd < best.feeUsd ? quote : best));
-  if (input.spentBridgeUsd + next.amountInUsd > input.dailyBridgeCap) {
+  if (input.dailyBridgeCap !== null && input.spentBridgeUsd + next.amountInUsd > input.dailyBridgeCap) {
     return { kind: "skip", reason: "bridge daily cap", quote: null };
   }
   return {

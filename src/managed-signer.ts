@@ -57,7 +57,7 @@ function policyConfig(config: AppConfig) {
       const chain = chainByKey(key)?.chain;
       return chain?.kind === "evm" ? [chain.chainId] : [];
     }),
-    maxBridgeFeeBps: config.maxBridgeFeeBps,
+    maxBridgeFeeBps: config.maxBridgeFeeBps ?? undefined,
   };
 }
 

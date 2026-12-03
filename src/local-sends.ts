@@ -21,8 +21,9 @@ import { WSOL_MINT } from "./signing-policy.js";
 import type { SignerQueue } from "./signer-queue.js";
 import { SignerRefusal, whaleSigner, type SignerJobRecord, type WhaleSignerSetup } from "./whale-signer.js";
 import { perpIntent, perpMarket, type PerpOrder } from "./local-perps.js";
+import { bridgeRunner, liveBridge, type LiveBridge, type LiveBridgeResult } from "./local-bridge.js";
 
-export type LocalSend = Extract<WalletCommand, { kind: "swap"; mode: "live" } | { kind: "transfer" } | { kind: "send_bitcoin" }> | PerpOrder;
+export type LocalSend = Extract<WalletCommand, { kind: "swap"; mode: "live" } | { kind: "transfer" } | { kind: "send_bitcoin" }> | PerpOrder | LiveBridge;
 
 export type LocalSendResult = {
   kind: "swap" | "transfer" | "perp";
@@ -33,7 +34,7 @@ export type LocalSendResult = {
   txs: TxRecord[];
 };
 
-export type LocalSendOutcome<C extends LocalSend = LocalSend> = C extends SendBitcoin ? BitcoinSendResult : LocalSendResult;
+export type LocalSendOutcome<C extends LocalSend = LocalSend> = C extends SendBitcoin ? BitcoinSendResult : C extends LiveBridge ? LiveBridgeResult : LocalSendResult;
 
 export function isNativeAsset(asset: Pick<Asset, "chainKey" | "address">): boolean {
   return chainByKey(asset.chainKey)?.chain.kind === "solana" ? asset.address === WSOL_MINT : NATIVE_SELL.has(asset.address.toLowerCase());
@@ -179,6 +180,17 @@ export function localSender(env: NodeJS.ProcessEnv, queue: SignerQueue, setup: W
     return settled("perp", jobs, report.txs ?? [], report.reason);
   }
 
+  async function bridge(command: LiveBridge): Promise<LiveBridgeResult> {
+    const jobs: SignerJobRecord[] = [];
+    const signer = signerFor(jobs);
+    const recordTx = async (key: string, tx: TxRecord) => executor.deps.recordTx?.(key, tx);
+    const runner = bridgeRunner({ config, signer, journal: executor.spend, secrets, recordTx });
+    const result = await liveBridge({ config, owner: setup.evmAddress, tierFor, jobs, runner }, command);
+    const refused = jobs.find((job) => job.decision === "refused");
+    if (refused) throw new SignerRefusal(refused.id, refused.reasons ?? []);
+    return result;
+  }
+
   const seen = new Map<string, { fingerprint: string; result: Promise<LocalSendOutcome> }>();
   return <C extends LocalSend>(command: C): Promise<LocalSendOutcome<C>> => {
     const plain: LocalSend = command;
@@ -186,7 +198,7 @@ export function localSender(env: NodeJS.ProcessEnv, queue: SignerQueue, setup: W
     const fingerprint = JSON.stringify(plain);
     const known = seen.get(plain.idempotencyKey);
     if (known) return (known.fingerprint === fingerprint ? known.result : Promise.reject(new Error("this idempotencyKey was used for a different command"))) as Promise<LocalSendOutcome<C>>;
-    const result: Promise<LocalSendOutcome> = plain.kind === "send_bitcoin" ? sendBitcoin(plain) : plain.kind === "swap" ? swap(plain) : plain.kind === "perp" ? perp(plain) : transfer(plain);
+    const result: Promise<LocalSendOutcome> = plain.kind === "send_bitcoin" ? sendBitcoin(plain) : plain.kind === "swap" ? swap(plain) : plain.kind === "perp" ? perp(plain) : plain.kind === "bridge" ? bridge(plain) : transfer(plain);
     seen.set(plain.idempotencyKey, { fingerprint, result });
     result.catch(() => seen.delete(plain.idempotencyKey));
     return result as Promise<LocalSendOutcome<C>>;

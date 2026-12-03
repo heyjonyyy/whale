@@ -40,6 +40,22 @@ export function liveCaps(config: Pick<LimitConfig, "maxUsdPerTrade" | "dailyUsdC
   return { maxUsdPerTrade, dailyUsdCap };
 }
 
+export const BRIDGE_FEE_UNSET = "MAX_BRIDGE_FEE_BPS is not set, so live bridges are refused";
+
+export type BridgeCapConfig = Pick<LimitConfig, "maxUsdPerTrade" | "dailyUsdCap"> & { maxBridgeUsd: number | null; dailyBridgeUsdCap: number | null; maxBridgeFeeBps: number | null };
+
+export type LiveBridgeCaps = LiveCaps & { maxBridgeUsd: number; dailyBridgeUsdCap: number; maxBridgeFeeBps: number };
+
+export function liveBridgeCaps(config: BridgeCapConfig): LiveBridgeCaps | string {
+  const caps = liveCaps(config);
+  if (typeof caps === "string") return caps;
+  const { maxBridgeUsd, dailyBridgeUsdCap, maxBridgeFeeBps } = config;
+  if (maxBridgeUsd === null) return "MAX_BRIDGE_USD is not set, so live bridges are refused";
+  if (dailyBridgeUsdCap === null) return "DAILY_BRIDGE_USD_CAP is not set, so live bridges are refused";
+  if (maxBridgeFeeBps === null) return BRIDGE_FEE_UNSET;
+  return { ...caps, maxBridgeUsd, dailyBridgeUsdCap, maxBridgeFeeBps };
+}
+
 export const PERP_LEVERAGE_UNSET = "MAX_PERP_LEVERAGE is not set, so live perp orders are refused";
 
 export function belowPerpMinimum(config: Pick<LimitConfig, "maxUsdPerTrade">, notionalUsd: number): string | null {
