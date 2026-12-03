@@ -220,6 +220,9 @@ test("two reservations that share a lock cannot both pass the daily cap", async 
   const instant = new Date("2026-10-21T02:00:00.000Z");
   assert.equal(spendDay(instant, "UTC"), "2026-10-21");
   assert.equal(spendDay(instant, "America/Argentina/Buenos_Aires"), "2026-10-20");
+  assert.equal(spendDay(instant, "UTC"), "2026-10-21");
+  assert.equal(spendDay(new Date("2026-10-22T02:00:00.000Z"), "America/Argentina/Buenos_Aires"), "2026-10-21");
+  for (let attempt = 0; attempt < 2; attempt += 1) assert.throws(() => spendDay(instant, "Not/AZone"), RangeError);
 });
 
 test("a router allowed on one chain is denied on another, and a token sell cannot attach value", () => {

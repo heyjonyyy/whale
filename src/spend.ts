@@ -146,8 +146,15 @@ export function reserveDecision(input: {
   return "reserved";
 }
 
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
 export function spendDay(now = new Date(), timeZone = "UTC"): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  let format = dayFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    dayFormats.set(timeZone, format);
+  }
+  return format.format(now);
 }
 
 export function utcDay(now = new Date()): string {
