@@ -391,7 +391,7 @@
                   "fill": "$ink",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Install the Whale wallet from https://github.com/jhonnyisaacc/whale\n\n1. Clone it and run: pnpm install --frozen-lockfile && pnpm run build\n2. Start the executor in the background with a random token:\n   PORT=8788 EXECUTOR_AUTH_TOKEN=<token> pnpm run start:executor\n3. Register its MCP server (stdio: node dist/src/mcp-server.js) with\n   EXECUTOR_URL=http://127.0.0.1:8788 and the same EXECUTOR_AUTH_TOKEN,\n   and the skills in skills/, with this host.\n\nThe local MCP is dry-run by default: nothing signs or broadcasts.\nThen call wallet_status and show me the result.",
+                  "content": "Install the Whale wallet from https://github.com/jesuisjony/whale\n\n1. Clone it and run: pnpm install --frozen-lockfile && pnpm run build\n2. Start the executor in the background with a random token:\n   PORT=8788 EXECUTOR_AUTH_TOKEN=<token> pnpm run start:executor\n3. Register its MCP server (stdio: node dist/src/mcp-server.js) with\n   EXECUTOR_URL=http://127.0.0.1:8788 and the same EXECUTOR_AUTH_TOKEN,\n   and the skills in skills/, with this host.\n\nThe local MCP is dry-run by default: nothing signs or broadcasts.\nThen call wallet_status and show me the result.",
                   "lineHeight": 1.75,
                   "fontFamily": "$font-mono",
                   "fontSize": 14,
@@ -893,7 +893,7 @@
                   "fill": "$muted",
                   "textGrowth": "fixed-width",
                   "width": 560,
-                  "content": "Quote, swap and transfer, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), plus bridge-quote ranking, across 16 networks — Ethereum, Solana, Base, Arbitrum, Hyperliquid, Bitcoin and more — through one command shape.",
+                  "content": "Quote, swap and transfer, bridge USDC and USDT, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), across 16 networks — Ethereum, Solana, Base, Arbitrum, Hyperliquid, Bitcoin and more — through one command shape.",
                   "lineHeight": 1.5,
                   "fontFamily": "$font-display",
                   "fontSize": 20,
@@ -27915,7 +27915,7 @@
                           "fill": "$ink",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "Bridge execution has no MCP or CLI tool yet",
+                          "content": "Live bridges run from the local MCP only; the CLI bridge ranks quotes",
                           "lineHeight": 1.4,
                           "fontFamily": "$font-display",
                           "fontSize": 14,
@@ -27930,7 +27930,7 @@
                             "testId": "issue-mcp-server-ts"
                           },
                           "fill": "$violet",
-                          "content": "execute.ts:147 · commands.ts:143",
+                          "content": "cli.ts:57 · mcp-server.ts:35",
                           "fontFamily": "$font-mono",
                           "fontSize": 11,
                           "fontWeight": "normal"
@@ -28687,7 +28687,7 @@
               "fill": "$muted",
               "textGrowth": "fixed-width",
               "width": 520,
-              "content": "Quote, swap and transfer on every network, Hyperliquid perps on HyperCore and native BTC send on Bitcoin (dry-run by default; self-hosted live, hosted pending), plus bridge-quote ranking. Tagged networks have limits today.",
+              "content": "Quote, swap and transfer on every network, USDC and USDT bridges between EVM chains, Hyperliquid perps on HyperCore and native BTC send on Bitcoin (dry-run by default; self-hosted live, hosted pending). Tagged networks have limits today.",
               "lineHeight": 1.5,
               "fontFamily": "$font-display",
               "fontSize": 17,
@@ -29776,7 +29776,7 @@
                       "width": "fill_container",
                       "descendants": {
                         "WySSN": {
-                          "content": "git clone https://github.com/jhonnyisaacc/whale && cd whale && pnpm install --frozen-lockfile && pnpm run build && pnpm run start:mcp",
+                          "content": "git clone https://github.com/jesuisjony/whale && cd whale && pnpm install --frozen-lockfile && pnpm run build && pnpm run start:mcp",
                           "fontSize": 13
                         }
                       }
@@ -56841,7 +56841,7 @@
           "fill": "$muted",
           "textGrowth": "fixed-width",
           "width": "fill_container",
-          "content": "Quote, swap and transfer, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), plus bridge-quote ranking, across 16 networks — Ethereum, Solana, Base, Arbitrum, Hyperliquid, Bitcoin and more — through one command shape.",
+          "content": "Quote, swap and transfer, bridge USDC and USDT, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), across 16 networks — Ethereum, Solana, Base, Arbitrum, Hyperliquid, Bitcoin and more — through one command shape.",
           "lineHeight": 1.5,
           "fontFamily": "$font-display",
           "fontSize": 17,
@@ -58535,7 +58535,7 @@
                           "fill": "$ink",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "Bridge execution has no MCP or CLI tool yet",
+                          "content": "Live bridges run from the local MCP only; the CLI bridge ranks quotes",
                           "lineHeight": 1.4,
                           "fontFamily": "$font-display",
                           "fontSize": 14,
@@ -58549,7 +58549,7 @@
                             "type": "interactive"
                           },
                           "fill": "$violet",
-                          "content": "execute.ts:147 · commands.ts:143",
+                          "content": "cli.ts:57 · mcp-server.ts:35",
                           "fontFamily": "$font-mono",
                           "fontSize": 11,
                           "fontWeight": "normal"
@@ -60567,7 +60567,7 @@
             "N2AfU": {
               "fontSize": 12,
               "lineHeight": 1.65,
-              "content": "Install the Whale wallet from\nhttps://github.com/jhonnyisaacc/whale\n\n1. Clone it and run:\n   pnpm install --frozen-lockfile\n   && pnpm run build\n2. Start the executor in the\n   background with a random token:\n   PORT=8788 EXECUTOR_AUTH_TOKEN=<token>\n   pnpm run start:executor\n3. Register its MCP server\n   (stdio: node dist/src/mcp-server.js)\n   with EXECUTOR_URL=\n   http://127.0.0.1:8788 and the same\n   EXECUTOR_AUTH_TOKEN, and the skills\n   in skills/, with this host.\n\nThe local MCP is dry-run by default:\nnothing signs or broadcasts.\nThen call wallet_status and show me\nthe result."
+              "content": "Install the Whale wallet from\nhttps://github.com/jesuisjony/whale\n\n1. Clone it and run:\n   pnpm install --frozen-lockfile\n   && pnpm run build\n2. Start the executor in the\n   background with a random token:\n   PORT=8788 EXECUTOR_AUTH_TOKEN=<token>\n   pnpm run start:executor\n3. Register its MCP server\n   (stdio: node dist/src/mcp-server.js)\n   with EXECUTOR_URL=\n   http://127.0.0.1:8788 and the same\n   EXECUTOR_AUTH_TOKEN, and the skills\n   in skills/, with this host.\n\nThe local MCP is dry-run by default:\nnothing signs or broadcasts.\nThen call wallet_status and show me\nthe result."
             }
           }
         },
@@ -60589,7 +60589,7 @@
           "width": "fill_container",
           "descendants": {
             "WySSN": {
-              "content": "git clone https://github.com/jhonnyisaacc/whale && cd whale && pnpm install --frozen-lockfile && pnpm run build && pnpm run start:mcp",
+              "content": "git clone https://github.com/jesuisjony/whale && cd whale && pnpm install --frozen-lockfile && pnpm run build && pnpm run start:mcp",
               "fontSize": 12
             }
           }
@@ -64829,7 +64829,7 @@
                               "fill": "$ink",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "Bridge execution has no MCP or CLI tool yet",
+                              "content": "Live bridges run from the local MCP only; the CLI bridge ranks quotes",
                               "lineHeight": 1.4,
                               "fontFamily": "$font-display",
                               "fontSize": 14,
@@ -64843,7 +64843,7 @@
                                 "type": "interactive"
                               },
                               "fill": "$violet",
-                              "content": "execute.ts:147 · commands.ts:143",
+                              "content": "cli.ts:57 · mcp-server.ts:35",
                               "fontFamily": "$font-mono",
                               "fontSize": 11,
                               "fontWeight": "normal"
