@@ -1,0 +1,29 @@
+{
+  "why": "Clones that were already in the tree when this check landed. Each entry may shrink, never grow, and no pair is added. Remove a clone by moving the shared part into one function, then run node scripts/check-duplicates.mjs --update.",
+  "minTokens": 50,
+  "pairs": {
+    "src/aggregators/bridge.ts ~ src/aggregators/bridge.ts": 67,
+    "src/broadcast/transfers.ts ~ src/broadcast/transfers.ts": 74,
+    "src/executor-server/hosted.ts ~ src/executor-server/hosted.ts": 56,
+    "src/gateway/approvals.ts ~ src/gateway/approvals.ts": 55,
+    "src/gateway/enclave.ts ~ src/gateway/enclave.ts": 363,
+    "src/gateway/enclave.ts ~ src/gateway/routes-signers.ts": 52,
+    "src/gateway/http.ts ~ src/http.ts": 51,
+    "src/gateway/routes-approvals.ts ~ src/gateway/routes-approvals.ts": 51,
+    "src/gateway/routes-approvals.ts ~ src/gateway/routes-passkeys.ts": 55,
+    "src/gateway/routes-approvals.ts ~ src/gateway/routes-policy.ts": 55,
+    "src/gateway/routes-approvals.ts ~ src/gateway/routes-signers.ts": 57,
+    "src/gateway/routes-approvals.ts ~ src/gateway/routes-webhooks.ts": 50,
+    "src/gateway/routes-passkeys.ts ~ src/gateway/routes-policy.ts": 55,
+    "src/gateway/routes-passkeys.ts ~ src/gateway/routes-webhooks.ts": 76,
+    "src/gateway/routes-policy.ts ~ src/gateway/routes-policy.ts": 50,
+    "src/gateway/routes-signers.ts ~ src/gateway/routes-signers.ts": 60,
+    "src/gateway/routes-webhooks.ts ~ src/gateway/routes-webhooks.ts": 52,
+    "src/hyperliquid-markets.ts ~ src/local-perps.ts": 52,
+    "src/hyperliquid.ts ~ src/hyperliquid.ts": 59,
+    "src/hyperliquid.ts ~ src/perp-state.ts": 100,
+    "src/managed-signer.ts ~ src/managed-signer.ts": 194,
+    "src/spend.ts ~ src/withdraw-journal.ts": 189,
+    "web/src/components/LimitsFields.tsx ~ web/src/pages/PolicyEditor.tsx": 109
+  }
+}
