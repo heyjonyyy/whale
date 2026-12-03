@@ -121,6 +121,14 @@ export function createHandler(deps: McpDeps) {
   };
 }
 
+// Without an agent key the forwarder uses the sign-in `whale login` stored, and starts one if there is none.
+async function storedSignIn(gatewayUrl: string) {
+  const [{ hostname }, { credentialsPath }, { oauthAuth }] = await Promise.all([import("node:os"), import("./login.js"), import("./stdio-oauth.js")]);
+  const path = credentialsPath(process.env);
+  process.stderr.write(`whale: WHALE_API_KEY is unset, so the forwarder signs in with ${path}\n`);
+  return oauthAuth({ gatewayUrl, credentialsPath: path, deviceName: hostname().trim().slice(0, 64), log: (line) => process.stderr.write(line) });
+}
+
 export async function main(): Promise<void> {
   const deps: McpDeps = {
     executorUrl: process.env.EXECUTOR_URL ?? "http://127.0.0.1:8788",
@@ -128,11 +136,11 @@ export async function main(): Promise<void> {
   };
   const gatewayUrl = process.env.WHALE_GATEWAY_URL || undefined;
   const apiKey = process.env.WHALE_API_KEY || undefined;
-  if (Boolean(gatewayUrl) !== Boolean(apiKey)) {
-    process.stderr.write("whale: set both WHALE_GATEWAY_URL and WHALE_API_KEY to use a hosted gateway, or neither to use local tools\n");
+  if (apiKey && !gatewayUrl) {
+    process.stderr.write("whale: WHALE_API_KEY needs WHALE_GATEWAY_URL. Set both to use a hosted gateway, or neither to use local tools\n");
     process.exit(1);
   }
-  const { checkApiKey, createBridge, mcpEndpoint } = await import("./hosted-client.js");
+  const { apiKeyAuth, checkApiKey, createBridge, mcpEndpoint } = await import("./hosted-client.js");
   if (apiKey) {
     try {
       checkApiKey(apiKey);
@@ -162,7 +170,7 @@ export async function main(): Promise<void> {
       process.stderr.write(serveHint(session.queueUrl));
     }
   }
-  const handle = gatewayUrl && apiKey ? createBridge({ gatewayUrl, apiKey }) : createHandler(deps);
+  const handle = gatewayUrl ? createBridge({ gatewayUrl, auth: apiKey ? apiKeyAuth(apiKey) : await storedSignIn(gatewayUrl) }) : createHandler(deps);
   let warm: Promise<unknown> | undefined;
   const lines = createInterface({ input: process.stdin });
   lines.on("line", (line) => {

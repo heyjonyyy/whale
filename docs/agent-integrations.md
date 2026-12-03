@@ -88,8 +88,22 @@ A hosted Whale exposes one MCP endpoint, `https://<gateway>/mcp`. A client that 
 | Hermes | `~/.hermes/config.yaml`: `mcp_servers: { whale: { url: "https://<gateway>/mcp", auth: oauth } }`, or `headers` for a key. See [Hermes](#hermes-nous-research) |
 | VS Code | `.vscode/mcp.json`: `{ "servers": { "whale": { "type": "http", "url": "https://<gateway>/mcp" } } }` |
 | OpenAI Agents SDK | `MCPServerStreamableHttp(params={"url": "https://<gateway>/mcp", "headers": {"Authorization": "Bearer whale_..."}})` |
-| VPS, SSH, no browser | `WHALE_GATEWAY_URL=https://<gateway> node dist/src/cli.js login`. It prints a code and `https://<gateway>/device`. Approve it there from any signed-in phone or computer. The tokens go to `~/.config/whale/credentials` (or `$XDG_CONFIG_HOME/whale/credentials`, or `WHALE_CREDENTIALS`) with mode 0600 and are never printed. The stdio forwarder does not read that file yet |
-| Stdio-only clients | Run `node scripts/mcp-server.mjs` with `WHALE_GATEWAY_URL` and `WHALE_API_KEY` set. The local server then forwards every message to the gateway instead of using local tools |
+| VPS, SSH, no browser | `WHALE_GATEWAY_URL=https://<gateway> node dist/src/cli.js login`. It prints a code and `https://<gateway>/device`. Approve it there from any signed-in phone or computer. The tokens go to `~/.config/whale/credentials` (or `$XDG_CONFIG_HOME/whale/credentials`, or `WHALE_CREDENTIALS`) with mode 0600 and are never printed. The stdio forwarder reads that file |
+| Stdio-only clients | Run `node scripts/mcp-server.mjs` with `WHALE_GATEWAY_URL` set. The local server then forwards every message to the gateway instead of using local tools. With `WHALE_API_KEY` set it sends that agent key. Without one it signs in with OAuth. See [Stdio forwarder sign-in](#stdio-forwarder-sign-in) |
 | A bot written in TypeScript | `createHostedClient({ gatewayUrl, apiKey })` from this package: `walletStatus`, `depositAddress`, `balance`, `quote`, `swap`, `transfer`, or `call(tool, args)`. It has no dependencies |
 
 Every path reaches the same tools under the same agent limits, wallet policy, approvals, and audit trail. Hosted sends are dry-run until hosted live opens.
+
+### Stdio forwarder sign-in
+
+With `WHALE_GATEWAY_URL` set and `WHALE_API_KEY` unset, the forwarder uses the sign-in in the credentials file that `whale login` writes. `src/stdio-oauth.ts` holds the logic.
+
+- The sign-in is the gateway's device-code grant (RFC 8628) for the `whale-cli` client. The gateway refuses `whale-cli` at `/oauth/authorize`, so the forwarder uses no loopback redirect and no PKCE. PKCE S256 stays the rule for browser clients that use the authorization code.
+- With no stored sign-in, the first tool call starts a device login and fails with the address and the user code, so the agent can show them to you. The same lines go to stderr. Approve the code on `https://<gateway>/device`, and the next call goes through. The device code never leaves the process.
+- The forwarder refreshes the access token a minute before it expires, and again once after a 401. Each refresh returns a new refresh token, which replaces the old one in the file. The file is written to a new 0600 file and renamed over the old one.
+- The gateway revokes the whole sign-in when a refresh token is used twice. Forwarders that share one file therefore take an exclusive `credentials.lock` beside it before they refresh, and a forwarder that waited reuses the token that the other one stored.
+- When the gateway refuses the refresh token, the forwarder deletes the file and starts a new device login.
+- A file signed in to another gateway is refused and never sent. Set `WHALE_CREDENTIALS` to keep one file per gateway.
+- No access token, refresh token, or device code is written to stdout, stderr, or an error message.
+
+An agent key in `WHALE_API_KEY` always takes precedence over a stored sign-in.

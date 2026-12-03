@@ -5,7 +5,9 @@ import path from "node:path";
 import test from "node:test";
 import { buildGateway } from "../src/gateway/app.js";
 import { createWallet } from "../src/gateway/wallets.js";
-import { login } from "../src/login.js";
+import { createBridge } from "../src/hosted-client.js";
+import { login, writeCredentials } from "../src/login.js";
+import { oauthAuth } from "../src/stdio-oauth.js";
 import { readWithMode } from "./fixtures.js";
 import { gatewayConfig, ORIGIN, signedInAccount } from "./gateway-fixtures.js";
 import { migratedSchema, TEST_DATABASE_URL } from "./pg-schema.js";
@@ -117,7 +119,7 @@ test("device login refuses a denied, expired, foreign, or frozen approval, and t
   }
 });
 
-test("`whale login` against a live gateway prints the code, stores tokens 0600, and never prints a token", { skip }, async () => {
+test("`whale login` against a live gateway prints the code, stores tokens 0600, never prints a token, and the stdio forwarder refreshes them", { skip }, async () => {
   const { app, approve, drop } = await harness();
   try {
     const address = await app.listen({ port: 0, host: "127.0.0.1" });
@@ -143,6 +145,14 @@ test("`whale login` against a live gateway prints the code, stores tokens 0600, 
     const output = printed.join("");
     assert.match(output, new RegExp(`${ORIGIN}/device`));
     assert.ok(!output.includes(credentials.accessToken) && !output.includes(credentials.refreshToken));
+
+    await writeCredentials(credentialsPath, { ...credentials, accessExpiresAt: new Date(0).toISOString() });
+    const forward = createBridge({ gatewayUrl: address, auth: oauthAuth({ gatewayUrl: address, credentialsPath, deviceName: "vps-01", log: (line) => printed.push(line) }) });
+    const listed = (await forward({ jsonrpc: "2.0", id: 1, method: "tools/list" })) as { result?: { tools: unknown[] } };
+    assert.ok(listed.result?.tools.length, JSON.stringify(listed));
+    const { mode: rotatedMode, json: rotated } = await readWithMode(credentialsPath);
+    assert.equal(rotatedMode, 0o600);
+    assert.notEqual(rotated.refreshToken, credentials.refreshToken);
   } finally {
     await drop();
   }

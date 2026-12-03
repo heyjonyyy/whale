@@ -82,7 +82,7 @@ test("wallet_status reads the executor and a quote with no provider skips", asyn
 const SERVER = fileURLToPath(new URL("../src/mcp-server.js", import.meta.url));
 
 function runServer(input: string, extra: Record<string, string> = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(WHALE_GATEWAY_URL|WHALE_API_KEY|WHALE_SIGNER_.*|SUPPORT_TIERS)$/.test(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(WHALE_GATEWAY_URL|WHALE_API_KEY|WHALE_CREDENTIALS|XDG_CONFIG_HOME|WHALE_SIGNER_.*|SUPPORT_TIERS)$/.test(key)));
   return spawnSync(process.execPath, [SERVER], { input, env: { ...env, ...extra }, encoding: "utf8", timeout: 10_000 });
 }
 
@@ -94,12 +94,10 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-test("the stdio server refuses a gateway URL without an API key, and a key without a URL", () => {
-  for (const extra of <Record<string, string>[]>[{ WHALE_GATEWAY_URL: "https://whale.example", WHALE_API_KEY: "" }, { WHALE_API_KEY: "whale_key" }]) {
-    const result = runServer("", extra);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /set both WHALE_GATEWAY_URL and WHALE_API_KEY/);
-  }
+test("the stdio server refuses an API key without a gateway URL", () => {
+  const result = runServer("", { WHALE_API_KEY: "whale_key" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /WHALE_API_KEY needs WHALE_GATEWAY_URL/);
 });
 
 test("swapped gateway settings exit with a fixed message that never prints the key", () => {
