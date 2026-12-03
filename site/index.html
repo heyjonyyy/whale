@@ -27,7 +27,7 @@
       <a href="#hosts">Hosts</a>
       <a href="#contribute">Contribute</a>
     </div>
-    <a class="pill pill-line pill-sm nav-github" href="https://github.com/jhonnyisaacc/whale">
+    <a class="pill pill-line pill-sm nav-github" href="https://github.com/jesuisjony/whale">
       <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#star"/></svg>GitHub ★
     </a>
     <details class="menu">
@@ -42,7 +42,7 @@
         <a href="#hosts">Hosts</a>
         <a href="#contribute">Contribute</a>
         <a href="/docs/">Docs</a>
-        <a href="https://github.com/jhonnyisaacc/whale">GitHub</a>
+        <a href="https://github.com/jesuisjony/whale">GitHub</a>
       </div>
     </details>
   </nav>
@@ -55,10 +55,10 @@
     <div class="hero-copy">
       <p class="badge"><span class="dot" aria-hidden="true"></span>open source · MCP · 16 networks</p>
       <h1 id="hero-title" class="display">A wallet your<br> agents can<br> actually use.</h1>
-      <p class="lede">Quote, swap and transfer, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), plus bridge-quote ranking, across 16 networks — Ethereum, Solana, Bitcoin, Base, Arbitrum, Hyperliquid and more — through one command shape.</p>
+      <p class="lede">Quote, swap and transfer, bridge USDC and USDT, trade Hyperliquid perps, and hold and send native BTC (dry-run by default; self-hosted live, hosted pending), across 16 networks — Ethereum, Solana, Bitcoin, Base, Arbitrum, Hyperliquid and more — through one command shape.</p>
       <div class="actions">
         <a class="pill pill-solid" href="#install">Install Whale<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-right"/></svg></a>
-        <a class="pill pill-line" href="https://github.com/jhonnyisaacc/whale"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#github-logo"/></svg>View on GitHub</a>
+        <a class="pill pill-line" href="https://github.com/jesuisjony/whale"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#github-logo"/></svg>View on GitHub</a>
       </div>
     </div>
     <figure class="hero-art">
@@ -155,9 +155,9 @@
       <section class="issue-group ours" aria-label="Whale known issues">
         <h4>Whale <span>this repo</span></h4>
         <ul>
-          <li>Bridge execution has no MCP or CLI tool yet<span class="cite"><a href="https://github.com/jhonnyisaacc/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/bridge/execute.ts#L157">execute.ts:157</a> · <a href="https://github.com/jhonnyisaacc/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/commands.ts#L143">commands.ts:143</a></span></li>
-          <li>Hosted MCP sends are dry-run<span class="cite"><a href="https://github.com/jhonnyisaacc/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/gateway/mcp-tools.ts#L113">gateway/mcp-tools.ts:113</a></span></li>
-          <li>Blast is quotes only; zkSync sends default to dry-run<span class="cite"><a href="https://github.com/jhonnyisaacc/whale/blob/1ab998e58e343579e804885519393b701d9168f2/src/chains.ts#L307">chains.ts:307</a> · <a href="https://github.com/jhonnyisaacc/whale/blob/1ab998e58e343579e804885519393b701d9168f2/src/config/guard.ts#L96">guard.ts:96</a> · <a href="https://github.com/jhonnyisaacc/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/support.ts#L6">support.ts:6</a></span></li>
+          <li>Live bridges run from the local MCP only; the CLI bridge ranks quotes<span class="cite"><a href="https://github.com/jesuisjony/whale/blob/946ce36b14054f9bfe5359c17513ea98aadfa9f0/src/cli.ts#L57">cli.ts:57</a> · <a href="https://github.com/jesuisjony/whale/blob/946ce36b14054f9bfe5359c17513ea98aadfa9f0/src/mcp-server.ts#L35">mcp-server.ts:35</a> (#222)</span></li>
+          <li>Hosted MCP sends are dry-run<span class="cite"><a href="https://github.com/jesuisjony/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/gateway/mcp-tools.ts#L113">gateway/mcp-tools.ts:113</a></span></li>
+          <li>Blast is quotes only; zkSync sends default to dry-run<span class="cite"><a href="https://github.com/jesuisjony/whale/blob/1ab998e58e343579e804885519393b701d9168f2/src/chains.ts#L307">chains.ts:307</a> · <a href="https://github.com/jesuisjony/whale/blob/1ab998e58e343579e804885519393b701d9168f2/src/config/guard.ts#L96">guard.ts:96</a> · <a href="https://github.com/jesuisjony/whale/blob/2065caca79d382750336ecdaec62840b97eb3fc1/src/support.ts#L6">support.ts:6</a></span></li>
         </ul>
       </section>
       <section class="issue-group" aria-label="MetaMask known issues">
@@ -188,7 +188,7 @@
         </ul>
       </section>
     </div>
-    <p class="footnote">Comparison as of Nov 18, 2026, from public docs: <a href="https://metamask.com/agent-wallet">metamask.com/agent-wallet</a> · <a href="https://docs.phantom.com/phantom-mcp-server">docs.phantom.com</a> · <a href="https://paybox.sh/llms.txt">paybox.sh</a>. “Not stated” = not in their public docs. Corrections welcome — <a href="https://github.com/jhonnyisaacc/whale/pulls">open a PR</a>.</p>
+    <p class="footnote">Comparison as of Nov 18, 2026, from public docs: <a href="https://metamask.com/agent-wallet">metamask.com/agent-wallet</a> · <a href="https://docs.phantom.com/phantom-mcp-server">docs.phantom.com</a> · <a href="https://paybox.sh/llms.txt">paybox.sh</a>. “Not stated” = not in their public docs. Corrections welcome — <a href="https://github.com/jesuisjony/whale/pulls">open a PR</a>.</p>
   </div>
 </section>
 
@@ -196,7 +196,7 @@
   <div class="wrap">
     <p class="eyebrow">02 — networks</p>
     <h2 id="networks-title" class="display">16 networks.<br>One command shape.</h2>
-    <p class="lede">Quote, swap and transfer on every network, Hyperliquid perps on HyperCore and native BTC send on Bitcoin (dry-run by default; self-hosted live, hosted pending), plus bridge-quote ranking. Tagged networks have limits today.</p>
+    <p class="lede">Quote, swap and transfer on every network, USDC and USDT bridges between EVM chains, Hyperliquid perps on HyperCore and native BTC send on Bitcoin (dry-run by default; self-hosted live, hosted pending). Tagged networks have limits today.</p>
 
     <div class="net-group">
       <h3>EVM · 13</h3>
@@ -253,7 +253,7 @@
           <button class="copy-btn" type="button" data-copy-from="install-block" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#copy"/></svg><span data-copy-text>Copy</span></button>
         </div>
         <div class="paste-body">
-<pre class="wide" id="install-block">Install the Whale wallet from https://github.com/jhonnyisaacc/whale
+<pre class="wide" id="install-block">Install the Whale wallet from https://github.com/jesuisjony/whale
 
 1. Clone it and run: pnpm install --frozen-lockfile &amp;&amp; pnpm run build
 2. Start the executor in the background with a random token:
@@ -265,7 +265,7 @@
 The local MCP is dry-run by default: nothing signs or broadcasts.
 Then call wallet_status and show me the result.</pre>
 <pre class="narrow">Install the Whale wallet from
-https://github.com/jhonnyisaacc/whale
+https://github.com/jesuisjony/whale
 
 1. Clone it and run:
    pnpm install --frozen-lockfile
@@ -295,7 +295,7 @@ the result.</pre>
             <span class="glyph-dot dot-mint"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#terminal-window"/></svg></span>
             <div><h3>Prefer the terminal?</h3><p>Build it and start the MCP server.</p></div>
           </div>
-          <div class="cmd"><code id="cmd-terminal">git clone https://github.com/<wbr>jhonnyisaacc/whale &amp;&amp; cd whale &amp;&amp; pnpm install --frozen-lockfile &amp;&amp; pnpm run build &amp;&amp; pnpm run start:mcp</code><button class="cmd-copy" type="button" data-copy-from="cmd-terminal" aria-label="Copy the terminal command" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#copy"/></svg></button></div>
+          <div class="cmd"><code id="cmd-terminal">git clone https://github.com/<wbr>jesuisjony/whale &amp;&amp; cd whale &amp;&amp; pnpm install --frozen-lockfile &amp;&amp; pnpm run build &amp;&amp; pnpm run start:mcp</code><button class="cmd-copy" type="button" data-copy-from="cmd-terminal" aria-label="Copy the terminal command" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#copy"/></svg></button></div>
         </div>
         <div class="side-step">
           <p class="aside-label">Hosted gateway · sends are dry-run during beta</p>
@@ -315,27 +315,27 @@ the result.</pre>
     <p class="eyebrow">04 — hosts</p>
     <h2 id="hosts-title" class="display">One wallet.<br>Every agent host.</h2>
     <ul class="host-cards">
-      <li><a class="host-card dot-claude" href="https://github.com/jhonnyisaacc/whale/blob/main/docs/agent-integrations.md#claude">
+      <li><a class="host-card dot-claude" href="https://github.com/jesuisjony/whale/blob/main/docs/agent-integrations.md#claude">
         <span class="host-mark"><img src="/assets/logos/h-claude-color.png" alt="" width="64" height="64"></span>
         <span><span class="host-name">Claude Code</span><span class="host-sub">Plugin + MCP + skills</span></span>
         <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
       </a></li>
-      <li><a class="host-card dot-codex" href="https://github.com/jhonnyisaacc/whale/blob/main/docs/agent-integrations.md#codex">
+      <li><a class="host-card dot-codex" href="https://github.com/jesuisjony/whale/blob/main/docs/agent-integrations.md#codex">
         <span class="host-mark"><img class="mono-logo" src="/assets/logos/h-openai.png" alt="" width="64" height="64"></span>
         <span><span class="host-name">Codex</span><span class="host-sub">Plugin + MCP + skills</span></span>
         <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
       </a></li>
-      <li><a class="host-card dot-grok" href="https://github.com/jhonnyisaacc/whale/blob/main/docs/agent-integrations.md">
+      <li><a class="host-card dot-grok" href="https://github.com/jesuisjony/whale/blob/main/docs/agent-integrations.md">
         <span class="host-mark"><img class="mono-logo" src="/assets/logos/h-grok.png" alt="" width="64" height="64"></span>
         <span><span class="host-name">Grok</span><span class="host-sub">Plugin + MCP + skills</span></span>
         <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
       </a></li>
-      <li><a class="host-card dot-muse" href="https://github.com/jhonnyisaacc/whale/blob/main/docs/agent-integrations.md#muse-meta">
+      <li><a class="host-card dot-muse" href="https://github.com/jesuisjony/whale/blob/main/docs/agent-integrations.md#muse-meta">
         <span class="host-mark"><img src="/assets/logos/h-meta-color.png" alt="" width="64" height="64"></span>
         <span><span class="host-name">Muse</span><span class="host-sub">Plugin + MCP + skills</span></span>
         <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
       </a></li>
-      <li><a class="host-card dot-hermes" href="https://github.com/jhonnyisaacc/whale/blob/main/docs/agent-integrations.md#hermes-nous-research">
+      <li><a class="host-card dot-hermes" href="https://github.com/jesuisjony/whale/blob/main/docs/agent-integrations.md#hermes-nous-research">
         <span class="host-mark"><img class="mono-logo" src="/assets/logos/h-nousresearch.png" alt="" width="64" height="64"></span>
         <span><span class="host-name">Hermes</span><span class="host-sub">Plugin + MCP + skills</span></span>
         <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
@@ -382,17 +382,17 @@ the result.</pre>
         <p class="lede">Whale is open source. Pick an issue, add a network, improve a host integration, or fix the comparison table.</p>
       </div>
       <ul class="paths">
-        <li><a class="path-card" href="https://github.com/jhonnyisaacc/whale/issues">
+        <li><a class="path-card" href="https://github.com/jesuisjony/whale/issues">
           <span class="glyph-dot dot-mint"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#leaf"/></svg></span>
           <div><h3>Good first issues</h3><p>Small, well-scoped tasks. Browse the open issues and pick one.</p></div>
           <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
         </a></li>
-        <li><a class="path-card" href="https://github.com/jhonnyisaacc/whale/blob/main/src/chains.ts">
+        <li><a class="path-card" href="https://github.com/jesuisjony/whale/blob/main/src/chains.ts">
           <span class="glyph-dot dot-sky"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus-circle"/></svg></span>
           <div><h3>Add a network</h3><p>An entry in src/chains.ts plus its fee limits, one PR, tests included.</p></div>
           <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
         </a></li>
-        <li><a class="path-card" href="https://github.com/jhonnyisaacc/whale/blob/main/AGENTS.md">
+        <li><a class="path-card" href="https://github.com/jesuisjony/whale/blob/main/AGENTS.md">
           <span class="glyph-dot dot-butter"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#book-open"/></svg></span>
           <div><h3>Read AGENTS.md</h3><p>How agents and humans work in this repo.</p></div>
           <svg class="icon arrow" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"/></svg>
@@ -401,7 +401,7 @@ the result.</pre>
       <div class="contribute-side">
         <div class="crowd" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><span>+ you</span></div>
         <div class="cmd"><code id="cmd-check">pnpm run check</code><button class="cmd-copy" type="button" data-copy-from="cmd-check" aria-label="Copy pnpm run check" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#copy"/></svg></button></div>
-        <a class="pill pill-solid" href="https://github.com/jhonnyisaacc/whale">Open the repo<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-right"/></svg></a>
+        <a class="pill pill-solid" href="https://github.com/jesuisjony/whale">Open the repo<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-right"/></svg></a>
       </div>
     </div>
   </div>
@@ -413,8 +413,8 @@ the result.</pre>
   <div class="footer-row">
     <a class="logo" href="/">Whale</a>
     <div class="footer-links">
-      <a href="https://github.com/jhonnyisaacc/whale">GitHub</a>
-      <a class="mono" href="https://github.com/jhonnyisaacc/whale/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/jesuisjony/whale">GitHub</a>
+      <a class="mono" href="https://github.com/jesuisjony/whale/blob/main/LICENSE">MIT License</a>
       <a href="/docs/">Docs</a>
     </div>
     <p class="footer-tag">Made for agents, reviewed by humans.</p>
