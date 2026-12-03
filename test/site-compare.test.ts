@@ -20,7 +20,8 @@ function read(relative: string): string {
 }
 
 function text(html: string): string {
-  return html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  const outsideTags = html.split("<").map((part) => part.slice(part.indexOf(">") + 1));
+  return outsideTags.join("").replace(/\s+/g, " ").trim();
 }
 
 function span(html: string, cls: string): string | null {
@@ -87,6 +88,6 @@ test("site pages carry no inline script or style, so the CSP in _headers holds",
   for (const page of pages) {
     const html = read(page);
     assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i, page);
-    for (const [tag] of html.matchAll(/<script[^>]*>/g)) assert.match(tag, /\ssrc="\/[^"]+"/, `${page}: ${tag}`);
+    for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) assert.match(tag, /\ssrc="\/[^"]+"/,`${page}: ${tag}`);
   }
 });
