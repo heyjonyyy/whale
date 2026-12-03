@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, describe, type Limits, type Me, type Wallet } from "../api.js";
 import { LimitsFields, limitsFrom } from "../components/LimitsFields.js";
+import { agentScope, type Scope } from "../scope.js";
 import { googleStart } from "./Login.js";
 
 const EXPIRED = "This connection request expired or was already answered. Start again from your app.";
@@ -114,6 +115,7 @@ export function Connect({ requestId }: { requestId: string }) {
             <input value={name} maxLength={64} onChange={(event) => setName(event.target.value)} />
           </label>
           {chosen && limits ? <LimitsFields policy={chosen.policy} value={limits} onChange={setLimits} /> : null}
+          {chosen && limits ? <ScopeList name={name || request.client.name} scope={agentScope(chosen.policy, limits)} /> : null}
           <div className="row">
             <button className="primary" onClick={() => void approve()}>
               Allow
@@ -123,6 +125,29 @@ export function Connect({ requestId }: { requestId: string }) {
         </>
       )}
       {error ? <p className="error">{error}</p> : null}
+    </div>
+  );
+}
+
+function ScopeList({ name, scope }: { name: string; scope: Scope }) {
+  return (
+    <div className="grid">
+      <section aria-label={`What ${name} can do`}>
+        <h2>{name} can</h2>
+        <ul>
+          {scope.can.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
+      <section aria-label={`What ${name} cannot do`}>
+        <h2>{name} cannot</h2>
+        <ul>
+          {scope.cannot.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
