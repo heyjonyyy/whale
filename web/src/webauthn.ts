@@ -53,6 +53,11 @@ export async function getAssertion(options: RequestOptions) {
   return {
     id: toBase64url(credential.rawId),
     type: "public-key" as const,
-    response: { clientDataJSON: toBase64url(response.clientDataJSON), authenticatorData: toBase64url(response.authenticatorData), signature: toBase64url(response.signature) },
+    response: {
+      clientDataJSON: toBase64url(response.clientDataJSON),
+      authenticatorData: toBase64url(response.authenticatorData),
+      signature: toBase64url(response.signature),
+      ...(response.userHandle ? { userHandle: toBase64url(response.userHandle) } : {}),
+    },
   };
 }
