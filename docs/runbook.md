@@ -45,7 +45,7 @@ The gateway serves `web/dist`:
 - Unknown paths under `/api/`, `/auth/`, `/oauth/`, `/mcp`, and `/.well-known/` stay JSON 404s.
 
 The pages are:
-- **Sign-in.**
+- **Sign-in:** a passkey first, then Google. Google creates the account. A passkey works only after it is added in Settings.
 - **Wallets:** create an enclave wallet.
 - **Wallet:** enclave setup, deposit addresses, the policy editor with step-up and the pending widening, agents with one-time keys, freeze and unfreeze.
 - **`/connect`:** the OAuth consent page. It names the client first and offers Google only after that.

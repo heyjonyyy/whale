@@ -58,7 +58,9 @@ The user's key owns the account. Whale holds a session key whose permissions an 
 
 **Google sign-in opens the account. It does not move money.** The gateway runs the OpenID Connect authorization code flow with PKCE against Google. It verifies the ID token signature against Google's published keys with `node:crypto`, and checks `iss`, `aud`, `exp`, `nonce`, and `email_verified`. An account is keyed by the Google `sub`, not the email.
 
-The session is a random 32-byte token in a `__Host-` cookie that is `HttpOnly`, `Secure`, and `SameSite=Lax`. Postgres stores only its SHA-256. It expires after 12 hours idle or 7 days in total. Mutating dashboard routes also require a matching `Origin`.
+**A passkey signs back in.** After Google opens the account and the user adds a passkey, the sign-in page offers that passkey first. `POST /auth/passkey/options` issues a single-use challenge with no account and an empty `allowCredentials`, so the browser offers any discoverable passkey it holds for Whale's domain. `POST /auth/passkey` finds the account by credential id and runs the same verifier as a step-up: ES256 only, origin, relying party, user verification, and the signature counter. A user handle must be the account's own. Every refusal gets the same `401 passkey_rejected`, so the route does not say which credential ids exist. A passkey cannot create an account, and a closed account gets no session.
+
+Both methods open the same session. It is a random 32-byte token in a `__Host-` cookie that is `HttpOnly`, `Secure`, and `SameSite=Lax`. Postgres stores only its SHA-256. It expires after 12 hours idle or 7 days in total. Mutating dashboard routes also require a matching `Origin`.
 
 **The passkey owns the wallet.** It is created at wallet creation with Whale's domain as the relying party. For `enclave`, the attestation goes to Turnkey as the sub-organization root. Whale stores the credential id and public key, and verifies assertions with `node:crypto` (ES256 only) for these actions:
 - widening a policy;
