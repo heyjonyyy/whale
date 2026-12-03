@@ -96,7 +96,6 @@ Owners sign in with a passkey (Google as the first-time fallback) and approve se
 - Device authorization grant: endpoint, `/device` page, and polling. `grant_types_supported` lists only `authorization_code` and `refresh_token`.
 - Passkey sign-in. Login offers Google only.
 - A "connected" page, a CAN / CANNOT scope list on consent, and the sign-in method in the Agents table.
-- Local setup: the executor listens on `0.0.0.0` (`src/executor-server.ts:254`), and its default port 8080 doesn't match the 8788 in `.mcp.json`.
 - The stdio forwarder can't use OAuth or device tokens yet, only an API key.
 
 ## Logo sources

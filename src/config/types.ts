@@ -14,6 +14,7 @@ export type ApprovalSeed = { chainId: number; token: string; spender: string; ow
 
 export type AppConfig = LimitConfig & {
   live: boolean;
+  host: string;
   port: number;
   databaseUrl: string | null;
   notifierUrl: string | null;
