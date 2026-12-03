@@ -1,5 +1,14 @@
 export type HostedClientOptions = { gatewayUrl: string; apiKey: string; fetchImpl?: typeof fetch; timeoutMs?: number };
 
+// An API key has nothing to renew. A sign-in renews by refreshing its access token.
+export type GatewayAuth = { label: string; token(): Promise<string>; renew?(stale: string): Promise<string> };
+
+const API_KEY = "this API key";
+
+export function apiKeyAuth(apiKey: string): GatewayAuth {
+  return { label: API_KEY, token: async () => apiKey };
+}
+
 export class WhaleToolError extends Error {
   constructor(
     readonly tool: string,
@@ -22,7 +31,7 @@ function unreachable(error: unknown): Error {
   return new Error(code ? `the Whale gateway is unreachable (${code})` : "the Whale gateway is unreachable", { cause: error });
 }
 
-async function refusal(response: Response): Promise<{ code: number; message: string }> {
+async function refusal(response: Response, credential = API_KEY): Promise<{ code: number; message: string }> {
   const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
   const error = body?.error;
   if (typeof error === "object" && error !== null && typeof (error as { message?: unknown }).message === "string") {
@@ -30,7 +39,7 @@ async function refusal(response: Response): Promise<{ code: number; message: str
     return { code: typeof code === "number" ? code : -32000, message };
   }
   const reason = /error="([^"]*)"/.exec(response.headers.get("www-authenticate") ?? "")?.[1] ?? (typeof error === "string" ? error : null);
-  const what = response.status === 401 ? "the Whale gateway refused this API key" : `the Whale gateway answered ${response.status}`;
+  const what = response.status === 401 ? `the Whale gateway refused ${credential}` : `the Whale gateway answered ${response.status}`;
   return { code: -32000, message: reason ? `${what}: ${reason}` : what };
 }
 
@@ -97,21 +106,37 @@ export function createHostedClient(options: HostedClientOptions) {
   };
 }
 
-export function createBridge(options: HostedClientOptions) {
-  checkApiKey(options.apiKey);
+export type BridgeOptions = { gatewayUrl: string; auth: GatewayAuth; fetchImpl?: typeof fetch; timeoutMs?: number };
+
+// A 401 is refused before the gateway runs anything, so one retry with a renewed token cannot repeat a send.
+export function createBridge(options: BridgeOptions | HostedClientOptions) {
+  const auth = "auth" in options ? options.auth : (checkApiKey(options.apiKey), apiKeyAuth(options.apiKey));
   const endpoint = mcpEndpoint(options.gatewayUrl);
   const fetchImpl = options.fetchImpl ?? fetch;
+  const post = (message: unknown, token: string) =>
+    fetchImpl(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${token}` },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
+    });
   return async (message: unknown): Promise<unknown> => {
     const id = typeof message === "object" && message !== null && !Array.isArray(message) ? (message as { id?: unknown }).id : null;
+    let token: string;
     try {
-      const response = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${options.apiKey}` },
-        body: JSON.stringify(message),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
-      });
+      token = await auth.token();
+    } catch (error) {
+      return id === undefined ? null : { jsonrpc: "2.0", id, error: { code: -32001, message: error instanceof Error ? error.message : "the Whale sign-in failed" } };
+    }
+    try {
+      let response = await post(message, token);
+      if (response.status === 401 && auth.renew) {
+        const renewed = await auth.renew(token).catch((error: unknown) => error as Error);
+        if (renewed instanceof Error) return id === undefined ? null : { jsonrpc: "2.0", id, error: { code: -32001, message: renewed.message } };
+        response = await post(message, renewed);
+      }
       if (response.status === 202 || id === undefined) return null;
-      if (!response.ok) return { jsonrpc: "2.0", id, error: await refusal(response) };
+      if (!response.ok) return { jsonrpc: "2.0", id, error: await refusal(response, auth.label) };
       return (await response.json()) as unknown;
     } catch (error) {
       return id === undefined ? null : { jsonrpc: "2.0", id, error: { code: -32000, message: unreachable(error).message } };

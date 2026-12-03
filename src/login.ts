@@ -17,8 +17,8 @@ const started = z.object({
   expires_in: z.number().int().positive(),
   interval: z.number().int().positive().default(5),
 });
-const tokens = z.object({ access_token: z.string().min(1), refresh_token: z.string().min(1), expires_in: z.number().int().positive(), token_type: z.literal("Bearer") });
-const oauthError = z.object({ error: z.string() });
+export const tokens = z.object({ access_token: z.string().min(1), refresh_token: z.string().min(1), expires_in: z.number().int().positive(), token_type: z.literal("Bearer") });
+export const oauthError = z.object({ error: z.string() });
 
 export type Credentials = { version: 1; gateway: string; clientId: string; accessToken: string; refreshToken: string; accessExpiresAt: string };
 export type LoginDeps = {
@@ -63,7 +63,7 @@ export async function writeCredentials(path: string, credentials: Credentials): 
   await chmod(path, 0o600);
 }
 
-async function postForm(fetchImpl: typeof fetch, url: string, fields: Record<string, string>): Promise<{ status: number; body: unknown }> {
+export async function postForm(fetchImpl: typeof fetch, url: string, fields: Record<string, string>): Promise<{ status: number; body: unknown }> {
   const response = await fetchImpl(url, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
