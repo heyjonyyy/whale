@@ -8,6 +8,7 @@ import { manifestFeeLimits, manifestRouters, parseDeploymentManifest } from "../
 import { supportByChain } from "../support.js";
 import { bitcoinConfig } from "./bitcoin.js";
 import { BITCOIN_KEY } from "../bitcoin/wallet.js";
+import { parsePqSchemes } from "../signature-schemes.js";
 export type { AppConfig, ApprovalSeed, StrategyCap } from "./types.js";
 
 function screeningEnabled(env: NodeJS.ProcessEnv, live: boolean): boolean {
@@ -224,6 +225,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     zeroExSettlers: env.ZEROX_SETTLER_ALLOWLIST_JSON ? chainAddressMap(env.ZEROX_SETTLER_ALLOWLIST_JSON, "ZEROX_SETTLER_ALLOWLIST_JSON", /^0x[0-9a-fA-F]{40}$/) : {},
     supportByChain: supportByChain([...CHAINS.map((chain) => chain.key), BITCOIN_KEY], env.SUPPORT_TIERS),
     solanaProgramAllowlist: [...new Set([...SOLANA_BASE_PROGRAMS, ...splitList(env.SOLANA_PROGRAM_ALLOWLIST), ...(manifest?.solanaPrograms ?? [])])],
+    pqSchemes: parsePqSchemes(env.WHALE_PQ_SCHEME),
     maxValueWei: manifest ? BigInt(manifest.maxValueWei) : weiEnv(env.MAX_NATIVE_VALUE_WEI),
     evmFeeLimits: feeLimits,
     mevRpcByChainId: mevRpcs(env),

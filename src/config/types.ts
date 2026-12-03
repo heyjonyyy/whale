@@ -5,6 +5,7 @@ import { isSolanaAddress } from "../signer.js";
 import { DEFAULT_MAX_VALUE_WEI, SOLANA_BASE_PROGRAMS } from "../signing-policy.js";
 import type { SupportTier } from "../support.js";
 import type { BitcoinConfig } from "./bitcoin.js";
+import type { PqSchemes } from "../signature-schemes.js";
 
 export const DEFAULT_KYBER_CLIENT_ID = "listing-trader";
 
@@ -88,6 +89,7 @@ export type AppConfig = LimitConfig & {
   reorgDepthByChainId: Record<number, number>;
   supportByChain: Record<string, SupportTier>;
   solanaProgramAllowlist: string[];
+  pqSchemes: PqSchemes;
   maxValueWei: bigint;
   evmFeeLimits: Readonly<Record<number, EvmFeeLimit>>;
   mevRpcByChainId: Record<number, string>;

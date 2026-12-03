@@ -103,6 +103,10 @@ A dry run plans the order and checks none of the signing limits, so a dry-run se
 
 `SUPPORT_TIERS` can mark `hypercore` as `dry_run`. A dry run then still plans HyperCore for a HyperCore token, while live refuses HyperCore and trades a liquid alternate on another chain when the token has one, or skips the trade when it has none. With that tier, a dry run does not predict the live venue. `zksync` defaults to `dry_run` and behaves the same way.
 
+## Post-quantum signing
+
+Whale signs Solana with ed25519, EVM chains and HyperCore with secp256k1, and Bitcoin with P2WPKH. `WHALE_PQ_SCHEME` reserves PQ schemes for each family, such as `falcon512` for Solana, `eip7702-pq` for EVM, and `p2mr` for Bitcoin. A reserved scheme refuses to sign in its family until its upstream spec ships, and it never falls back to the classical scheme. `wallet_status` reports `pqReadiness` with each chain's upstream status and tracking issue. [docs/post-quantum.md](docs/post-quantum.md) has the full table and what Whale will do next.
+
 ## Native Bitcoin
 
 Whale holds, receives, and sends native BTC from the whale-signer key. The address is P2WPKH (the BIP84 format) for the same secp256k1 key as the EVM address. BTC is not a swap, quote, or bridge asset.
