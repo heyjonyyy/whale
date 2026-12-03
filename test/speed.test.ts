@@ -157,9 +157,9 @@ test("the Jupiter swap body asks for sharedAccountsRoute and a capped veryHigh p
 });
 
 test("live boot requires a 0x key, a unique Kyber client id, and https on every RPC in a list", () => {
-  const live = { WHALE_BROADCAST: "true", DISABLED_CHAINS: "blast", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS, KYBERSWAP_CLIENT_ID: "rocket-trader" };
-  assert.doesNotThrow(() => assertLiveEdges(loadConfig({ ...CAPS, ...live }), {}), "base, optimism, and scroll boot live with an L1 fee budget");
-  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, DISABLED_CHAINS: "" }), {}), /closed on blast until its separate L1 data fee has a budget/);
+  const live = { WHALE_BROADCAST: "true", ZEROX_API_KEY: "zeroex-key", ZEROX_SETTLER_ALLOWLIST_JSON: SETTLERS, KYBERSWAP_CLIENT_ID: "rocket-trader" };
+  assert.doesNotThrow(() => assertLiveEdges(loadConfig({ ...CAPS, ...live }), {}), "base, optimism, and scroll boot live with an L1 fee budget, and blast is off by default");
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, ENABLED_CHAINS: "blast" }), {}), /closed on blast until its separate L1 data fee has a budget/);
   assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, ZEROX_API_KEY: "" }), {}), /ZEROX_API_KEY/);
   assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...live, ZEROX_SETTLER_ALLOWLIST_JSON: "" }), {}), /ZEROX_SETTLER_ALLOWLIST_JSON/);
   assert.throws(() => loadConfig({ ...CAPS, ...live, ZEROX_SETTLER_ALLOWLIST_JSON: JSON.stringify({ "8453": ["settler"] }) }), /ZEROX_SETTLER_ALLOWLIST_JSON is invalid/);

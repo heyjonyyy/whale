@@ -106,7 +106,8 @@ export const CHAINS: readonly ChainSpec[] = [
       "https://docs.blast.io/building/network-information",
       "https://docs.li.fi/llms.txt",
     ],
-    "0x removed Blast from its swap chain list. Quotes use LI.FI same-chain only.",
+    "Blast is shutting down. Blast announced the shutdown on 2026-10-02 (https://www.coindesk.com/tech/2026/10/02/once-a-usd2-billion-ethereum-layer-2-blast-is-shutting-down-after-assets-plunge-98), interface withdrawals ended on 2026-10-26, and Alchemy ended Blast support on 2026-10-26 (https://www.alchemy.com/docs/reference/blast-deprecation-notice.md). The chain stays off until ENABLED_CHAINS includes blast. 0x removed Blast from its swap chain list, so quotes use LI.FI same-chain only.",
+    false,
   ),
   evm("scroll", 534352, "ETH", 0.001, "zeroex", "RPC_URL_534352", null, "scroll", [
     "https://docs.0x.org/docs/introduction/supported-chains",
