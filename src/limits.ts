@@ -2,8 +2,8 @@ import type { ChainRef } from "./domain.js";
 import { chainByEvmId, chainByKey, type QuoteAssets } from "./chains.js";
 
 export type LimitConfig = {
-  maxUsdPerTrade: number;
-  dailyUsdCap: number;
+  maxUsdPerTrade: number | null;
+  dailyUsdCap: number | null;
   maxSlippageBps: number;
   slippageHardMaxBps: number;
   maxLeverage: number;
@@ -31,9 +31,18 @@ export type LimitDecision = { ok: true } | { ok: false; reason: string };
 
 export const HYPERLIQUID_MIN_ORDER_USD = 10;
 
+export type LiveCaps = { maxUsdPerTrade: number; dailyUsdCap: number };
+
+export function liveCaps(config: Pick<LimitConfig, "maxUsdPerTrade" | "dailyUsdCap">): LiveCaps | string {
+  const { maxUsdPerTrade, dailyUsdCap } = config;
+  if (maxUsdPerTrade === null) return "MAX_USD_PER_TRADE is not set, so live sends are refused";
+  if (dailyUsdCap === null) return "DAILY_USD_CAP is not set, so live sends are refused";
+  return { maxUsdPerTrade, dailyUsdCap };
+}
+
 export function belowPerpMinimum(config: Pick<LimitConfig, "maxUsdPerTrade">, notionalUsd: number): string | null {
   const minimum = `hyperliquid perp orders need at least ${HYPERLIQUID_MIN_ORDER_USD} USD notional`;
-  if (config.maxUsdPerTrade < HYPERLIQUID_MIN_ORDER_USD) return `${minimum}, and MAX_USD_PER_TRADE is ${config.maxUsdPerTrade}`;
+  if (config.maxUsdPerTrade !== null && config.maxUsdPerTrade < HYPERLIQUID_MIN_ORDER_USD) return `${minimum}, and MAX_USD_PER_TRADE is ${config.maxUsdPerTrade}`;
   return notionalUsd >= HYPERLIQUID_MIN_ORDER_USD ? null : minimum;
 }
 
@@ -42,10 +51,11 @@ export function checkLimits(config: LimitConfig, input: LimitInput): LimitDecisi
   if (!config.enabledChainKeys.has(input.chainKey)) {
     return { ok: false, reason: `chain ${input.chainKey} is disabled` };
   }
-  if (!(input.notionalUsd > 0) || input.notionalUsd > config.maxUsdPerTrade) {
+  if (!(input.notionalUsd > 0)) return { ok: false, reason: "notional is not positive" };
+  if (config.maxUsdPerTrade !== null && input.notionalUsd > config.maxUsdPerTrade) {
     return { ok: false, reason: `notional exceeds ${config.maxUsdPerTrade} USD` };
   }
-  if (input.spentTodayUsd + input.notionalUsd > config.dailyUsdCap) {
+  if (config.dailyUsdCap !== null && input.spentTodayUsd + input.notionalUsd > config.dailyUsdCap) {
     return { ok: false, reason: `daily cap ${config.dailyUsdCap} USD` };
   }
   if (input.slippageBps < 0 || input.slippageBps > config.maxSlippageBps) {

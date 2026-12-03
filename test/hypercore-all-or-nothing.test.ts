@@ -7,6 +7,7 @@ import { keystoreSigner, withPolicy, type TransactionSigner } from "../src/manag
 import { loadConfig } from "../src/config.js";
 import { Secret } from "../src/redact.js";
 import type { SendRequest } from "../src/executor.js";
+import { CAPS } from "./fixtures.js";
 
 const WALLET_KEY = `0x${"11".repeat(32)}` as Hex;
 const HL = "http://127.0.0.1:1";
@@ -32,7 +33,7 @@ function wallet(env: Record<string, string>, refuse: (action: HyperliquidAction)
     posted.push(action.type);
     return new Response(JSON.stringify(action.type === "order" ? filled : { status: "ok", response: { type: "default" } }), { status: 200 });
   }) as unknown as typeof fetch;
-  const config = loadConfig({ HYPERLIQUID_API_URL: HL, ...env });
+  const config = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: HL, ...env });
   const send = (hold = false) => broadcastRoute(config, withPolicy(signer, config), request, 1, fetchImpl, [], { hold });
   return { send, signedTypes, posted };
 }

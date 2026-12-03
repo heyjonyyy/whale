@@ -27,5 +27,6 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
 COPY migrations ./migrations
 USER node
+ENV HOST=0.0.0.0 PORT=8080
 EXPOSE 8080
 CMD ["node", "dist/src/executor-server.js"]

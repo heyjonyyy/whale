@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { configuredBitcoinSender, HELD, type BitcoinOverrides, type BitcoinSendResult, type SendBitcoin } from "./bitcoin/send.js";
 import { addressKey, chainByKey, dexscreenerSlugMap } from "./chains.js";
+import { liveCaps } from "./limits.js";
 import { swapIntent, type Asset, type WalletCommand } from "./commands.js";
 import { configSecrets, loadConfig, type AppConfig } from "./config.js";
 import type { Holding, TxRecord } from "./domain.js";
@@ -134,9 +135,11 @@ export function localSender(env: NodeJS.ProcessEnv, queue: SignerQueue, setup: W
     const unit = (await usdPrices(config, [asset]))(holdingOf({ ...asset, decimals }));
     if (unit === null) return skip(`no USD price for ${asset.symbol}, so the caps cannot be checked`);
     const usd = (Number(command.amount) / 10 ** decimals) * unit;
-    if (!(usd <= config.maxUsdPerTrade)) return skip(`notional exceeds ${config.maxUsdPerTrade} USD`);
+    const caps = liveCaps(config);
+    if (typeof caps === "string") return skip(caps);
+    if (!(usd <= caps.maxUsdPerTrade)) return skip(`notional exceeds ${caps.maxUsdPerTrade} USD`);
     const reserved = await executor.spend.reserve(command.idempotencyKey, usd);
-    if (reserved === "cap") return skip(`daily cap ${config.dailyUsdCap} USD`);
+    if (reserved === "cap") return skip(`daily cap ${caps.dailyUsdCap} USD`);
     if (reserved === "exists") return skip("duplicate spend");
     const jobs: SignerJobRecord[] = [];
     const txs: TxRecord[] = [];
