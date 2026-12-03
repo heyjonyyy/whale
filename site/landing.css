@@ -1,29 +1,19 @@
 .hero {
   position: relative;
-  padding: 36px 0 104px;
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-  background-size: 100% 90px;
-  background-position: 0 205px;
-  pointer-events: none;
+  padding: 56px 0 96px;
 }
 
 .hero-grid {
   position: relative;
   display: grid;
-  gap: 32px;
+  gap: 28px;
 }
 
 .hero-grid::before {
   content: "";
   position: absolute;
-  top: -36px;
-  bottom: -104px;
+  top: -56px;
+  bottom: -96px;
   left: 0;
   right: -1px;
   background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
@@ -36,9 +26,14 @@
   position: relative;
 }
 
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+}
+
 .hero-art {
   order: -1;
-  margin-inline: -8px;
 }
 
 .hero-art img {
@@ -49,19 +44,19 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 30px;
-  padding: 0 14px 0 10px;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--bg);
   font-family: var(--mono);
   font-size: 12px;
+  line-height: 1.3;
 }
 
 .dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--mint);
 }
@@ -73,24 +68,22 @@
 }
 
 .hero h1 {
-  margin-top: 26px;
-  font-size: clamp(48px, 14vw, 120px);
-  line-height: 0.92;
+  font-size: clamp(56px, 10.8vw, 116px);
 }
 
 .hero .lede {
-  margin-top: 28px;
   max-width: 560px;
+  font-size: 17px;
 }
 
 .actions {
   display: grid;
+  justify-self: stretch;
   gap: 12px;
-  margin-top: 30px;
 }
 
 .section {
-  padding-top: 120px;
+  padding-block: 96px;
 }
 
 .eyebrow {
@@ -100,22 +93,32 @@
 }
 
 .section h2 {
-  margin-top: 28px;
-  font-size: clamp(44px, 12vw, 96px);
-  line-height: 0.95;
+  margin-top: var(--flow, 36px);
+  font-size: clamp(52px, 9vw, 96px);
 }
 
-.section .lede {
-  max-width: 560px;
+#compare {
+  --flow: 40px;
+}
+
+.install {
+  --flow: 24px;
+  border-top: 1px solid var(--hairline);
 }
 
 .networks .lede {
-  margin-top: 28px;
-  font-size: 16px;
+  display: none;
+  max-width: 520px;
+  margin-top: 32px;
+  font-size: 17px;
 }
 
 .net-group {
   margin-top: 36px;
+}
+
+.net-group + .net-group {
+  margin-top: 10px;
 }
 
 .net-group h3 {
@@ -128,32 +131,34 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 10px;
-  margin-top: 12px;
+  gap: 10px 8px;
+  margin-top: 10px;
 }
 
 .chips li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  height: 52px;
-  padding: 0 20px 0 9px;
+  height: 48px;
+  padding: 0 16px 0 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 16px;
+  border-radius: 28px;
+  font-size: 15px;
+  font-weight: 300;
   white-space: nowrap;
 }
 
 .chip img,
 .chip .glyph {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--hairline);
   border-radius: 50%;
 }
 
@@ -164,8 +169,8 @@
 }
 
 .chip .glyph .icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .chip.off {
@@ -180,42 +185,33 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
+  padding: 4px 10px;
+  border: 1px solid var(--muted);
   border-radius: 999px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.3;
   color: var(--muted);
   white-space: nowrap;
 }
 
 .net-note {
-  margin-top: 48px;
+  margin-top: 36px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-.install {
-  margin-top: 120px;
-  border-top: 1px solid var(--hairline);
-}
-
-.install-head {
-  display: grid;
-  gap: 24px;
-  align-items: end;
-}
-
 .install-head .lede {
+  margin-top: 24px;
   font-size: 16px;
 }
 
 .hosts-picker {
   display: flex;
   gap: 8px;
-  margin-top: 28px;
+  margin-top: 24px;
   margin-right: calc(-1 * var(--gutter));
   padding-right: var(--gutter);
   overflow-x: auto;
@@ -229,21 +225,27 @@
 .host-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: none;
   height: 44px;
-  padding: 0 18px 0 12px;
+  padding: 0 14px 0 8px;
   border: 1px solid var(--hairline);
   border-radius: 999px;
-  font-size: 15px;
+  background: var(--bg);
+  font-size: 14px;
   color: var(--muted);
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
 
-.host-btn img,
+.host-btn img {
+  width: 22px;
+  height: 22px;
+}
+
 .host-btn .icon {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
+  color: var(--ink);
 }
 
 .host-btn:hover {
@@ -254,23 +256,30 @@
 .host-btn[aria-pressed="true"] {
   background: var(--wash);
   border-color: var(--line);
+  box-shadow: inset 0 0 0 0.5px var(--line);
   color: var(--ink);
 }
 
 .install-grid {
   display: grid;
-  gap: 32px;
-  margin-top: 28px;
+  gap: 24px;
+  margin-top: 24px;
 }
 
 .side-step + .side-step {
-  margin-top: 36px;
+  margin-top: 24px;
+}
+
+.aside-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .side-head {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  display: none;
+  gap: 12px;
+  align-items: center;
 }
 
 .side-head h3 {
@@ -282,43 +291,43 @@
 .side-head p {
   margin-top: 2px;
   font-size: 14px;
+  font-weight: 300;
   color: var(--muted);
 }
 
+.side-step .cmd {
+  margin-top: 24px;
+  font-size: 12px;
+}
+
 .glyph-dot {
+  --art: 36px;
+  --dot-size: 20px;
+  --dot-at: 14px;
+  --glyph: 30px;
   position: relative;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--art);
+  height: var(--art);
 }
 
 .glyph-dot::after {
   content: "";
   position: absolute;
-  right: -2px;
-  bottom: -4px;
-  width: 20px;
-  height: 20px;
+  left: var(--dot-at);
+  top: var(--dot-at);
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: 50%;
   background: var(--dot);
+  opacity: var(--dot-opacity, 1);
 }
 
 .glyph-dot .icon {
   position: relative;
   z-index: 1;
-  width: 36px;
-  height: 36px;
-}
-
-.path-card .glyph-dot,
-.path-card .glyph-dot .icon {
-  width: 44px;
-  height: 44px;
-}
-
-.path-card .glyph-dot::after {
-  width: 28px;
-  height: 28px;
+  width: var(--glyph);
+  height: var(--glyph);
 }
 
 .dot-mint {
@@ -343,24 +352,19 @@
 
 .host-cards {
   display: grid;
-  gap: 12px;
-  margin-top: 40px;
+  gap: 10px;
+  margin-top: 36px;
 }
 
 .host-card {
   position: relative;
   display: grid;
-  grid-template-columns: 68px 1fr auto;
+  grid-template-columns: 52px 1fr auto;
   align-items: center;
-  min-height: 84px;
-  padding: 12px 24px 12px 18px;
+  gap: 16px;
+  padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 24px;
-  transition: background-color var(--ease);
-}
-
-.host-card:hover {
-  background: var(--wash);
 }
 
 .host-mark {
@@ -372,32 +376,33 @@
 .host-mark img {
   position: relative;
   z-index: 1;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
 }
 
 .host-mark::after {
   content: "";
   position: absolute;
-  left: 14px;
-  top: 14px;
-  width: 38px;
-  height: 38px;
+  left: 18px;
+  top: 18px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--dot);
+  opacity: 0.5;
 }
 
 .host-name {
   font-size: 20px;
   font-weight: 300;
-  letter-spacing: -0.01em;
 }
 
 .host-sub {
   display: block;
   margin-top: 4px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.4;
   color: var(--muted);
 }
 
@@ -427,31 +432,40 @@
 }
 
 .safety {
-  margin-top: 120px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 
 .safety-item {
   display: grid;
-  grid-template-columns: 66px 1fr;
-  padding: 30px 0;
+  grid-template-columns: 48px 1fr;
+  gap: 18px;
+  padding: 28px 0;
 }
 
 .safety-item + .safety-item {
   border-top: 1px solid var(--hairline);
 }
 
+.safety-item .glyph-dot {
+  --art: 48px;
+  --dot-size: 26px;
+  --dot-at: 18px;
+  --glyph: 40px;
+}
+
 .safety-item h3 {
   font-size: 20px;
   font-weight: 300;
+  letter-spacing: -0.025em;
   line-height: 1.3;
 }
 
 .safety-item p {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 14px;
-  line-height: 1.6;
+  font-weight: 300;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -477,33 +491,25 @@
   height: 16px;
 }
 
-.contribute {
-  padding-top: 100px;
-}
-
 .contribute-grid {
   display: grid;
-  gap: 40px;
-}
-
-.contribute-grid .paths {
-  margin-top: 0;
+  gap: 36px;
 }
 
 .contribute h2 {
-  margin-top: 28px;
-  font-size: clamp(56px, 18vw, 132px);
-  line-height: 0.92;
+  margin-top: 36px;
+  font-size: clamp(72px, 12.3vw, 132px);
 }
 
 .contribute .lede {
   margin-top: 36px;
+  max-width: 540px;
   font-size: 17px;
 }
 
 .contribute-side {
   display: grid;
-  gap: 28px;
+  gap: 36px;
 }
 
 .crowd {
@@ -512,9 +518,9 @@
 }
 
 .crowd i {
-  width: 46px;
-  height: 46px;
-  margin-right: -12px;
+  width: 38px;
+  height: 38px;
+  margin-right: -10px;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--lavender);
@@ -537,18 +543,15 @@
 }
 
 .crowd i:nth-child(6) {
+  display: none;
   background: var(--lavender);
 }
 
 .crowd span {
-  margin-left: 22px;
+  margin-left: 24px;
   font-family: var(--mono);
   font-size: 12px;
   color: var(--muted);
-}
-
-.contribute-side .cmd {
-  margin-top: 0;
 }
 
 .contribute-side .pill {
@@ -558,23 +561,24 @@
 .paths {
   display: grid;
   gap: 12px;
-  margin-top: 48px;
 }
 
 .path-card {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
+  grid-template-columns: 44px 1fr auto;
   align-items: center;
-  gap: 8px;
-  min-height: 80px;
-  padding: 14px 24px;
+  gap: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 24px;
-  transition: background-color var(--ease);
 }
 
-.path-card:hover {
-  background: var(--wash);
+.path-card .glyph-dot {
+  --art: 44px;
+  --dot-size: 26px;
+  --dot-at: 16px;
+  --glyph: 38px;
+  --dot-opacity: 0.8;
 }
 
 .path-card h3 {
@@ -585,8 +589,9 @@
 .path-card p {
   display: none;
   margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -605,99 +610,128 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-self: start;
+  }
+
+  .networks .lede {
+    display: block;
+  }
+
+  .install-head .lede {
+    max-width: 560px;
+  }
+
+  .aside-label {
+    display: none;
+  }
+
+  .side-head {
+    display: flex;
+  }
+
+  .side-step .cmd {
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  .side-step + .side-step {
+    margin-top: 32px;
   }
 
   .paths {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .path-card {
-    grid-template-columns: 84px 1fr auto;
-    align-items: start;
-    min-height: 162px;
-    padding: 36px 34px 30px 36px;
-    border-radius: 28px;
-  }
-
-  .path-card .glyph-dot {
-    margin-top: 10px;
-  }
-
-  .path-card h3 {
-    font-size: 22px;
-  }
-
-  .path-card p {
-    display: block;
-  }
-
-  .path-card .arrow {
-    margin-top: 16px;
-  }
-
   .host-cards {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .crowd i:nth-child(6) {
+    display: block;
   }
 }
 
 @media (min-width: 1080px) {
   .hero {
-    padding: 141px 0 178px;
+    padding: 140px 0 180px;
   }
 
   .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
     background-size: 100% 100px;
-    background-position: 0 41px;
+    background-position: 0 40px;
+    pointer-events: none;
   }
 
   .hero-grid {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .hero-grid::before {
-    top: -141px;
-    bottom: -178px;
+    top: -140px;
+    bottom: -180px;
     background-size: calc((100% - 1px) / 12) 100%;
   }
 
-  .hero-art {
-    position: absolute;
-    top: 156px;
-    right: -35px;
-    width: 570px;
-    margin: 0;
+  .hero-copy {
+    flex: none;
+    width: 700px;
+    gap: 36px;
   }
 
-  .hero h1 {
-    margin-top: 40px;
+  .badge {
+    gap: 10px;
+    padding: 8px 16px 8px 10px;
+    font-size: 13px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
   }
 
   .hero .lede {
-    margin-top: 42px;
-    font-size: 19px;
-    line-height: 1.58;
+    font-size: 20px;
   }
 
   .actions {
-    margin-top: 40px;
     gap: 14px;
   }
 
+  .hero-art {
+    order: 0;
+    flex: none;
+    width: 500px;
+    height: 520px;
+  }
+
+  .hero-art img {
+    position: absolute;
+    left: -35px;
+    top: 84px;
+    width: 570px;
+    max-width: none;
+  }
+
   .section {
-    padding-top: 190px;
+    padding-block: 180px;
+  }
+
+  .eyebrow {
+    font-size: 13px;
   }
 
   .section h2 {
-    margin-top: 22px;
-  }
-
-  .networks,
-  #hosts {
-    padding-top: 370px;
+    margin-top: 20px;
   }
 
   .networks .lede {
-    margin-top: 40px;
+    max-width: 520px;
   }
 
   .net-group {
@@ -705,12 +739,16 @@
   }
 
   .net-group + .net-group {
-    margin-top: 40px;
+    margin-top: 44px;
   }
 
   .chips {
-    gap: 16px 18px;
-    margin-top: 14px;
+    gap: 16px 20px;
+    margin-top: 16px;
+  }
+
+  .chips li {
+    gap: 10px;
   }
 
   .chip {
@@ -719,43 +757,64 @@
     font-size: 18px;
   }
 
-  .net-note {
-    margin-top: 92px;
+  .chip img,
+  .chip .glyph {
+    width: 32px;
+    height: 32px;
   }
 
-  .install {
-    margin-top: 180px;
+  .chip .glyph .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tag {
+    font-size: 12px;
+  }
+
+  .net-note {
+    margin-top: 96px;
+    font-size: 13px;
   }
 
   .install-head {
+    display: grid;
     grid-template-columns: 1fr 380px;
+    align-items: end;
   }
 
   .install-head .lede {
-    margin-bottom: 6px;
+    margin-top: 0;
+    font-size: 17px;
   }
 
   .hosts-picker {
-    margin-top: 40px;
+    gap: 10px;
+    margin-top: 56px;
     margin-right: 0;
     padding-right: 0;
-    gap: 10px;
     overflow: visible;
   }
 
+  .host-btn {
+    gap: 10px;
+    padding: 0 18px 0 10px;
+    font-size: 15px;
+  }
+
+  .host-btn img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .host-btn .icon {
+    width: 22px;
+    height: 22px;
+  }
+
   .install-grid {
-    grid-template-columns: minmax(0, 796px) 380px;
-    justify-content: space-between;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     margin-top: 56px;
-  }
-
-  .side-step {
-    margin-top: 2px;
-  }
-
-  .side-step + .side-step {
-    margin-top: 40px;
   }
 
   .host-cards {
@@ -767,9 +826,10 @@
   .host-card {
     grid-template-columns: 1fr auto;
     grid-template-rows: 1fr auto;
-    align-items: end;
+    align-items: center;
+    gap: 0 10px;
     height: 360px;
-    padding: 28px 28px 30px;
+    padding: 28px;
     border-radius: 28px;
   }
 
@@ -794,26 +854,27 @@
 
   .host-name {
     font-size: 26px;
+    letter-spacing: -0.027em;
   }
 
   .host-sub {
-    margin-top: 12px;
+    margin-top: 10px;
+    font-size: 12px;
   }
 
   .host-card .arrow {
     align-self: start;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .safety {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    margin-top: 180px;
   }
 
   .safety-item {
     display: block;
-    padding: 56px 40px 52px 0;
+    padding: 56px 40px 56px 0;
   }
 
   .safety-item + .safety-item {
@@ -830,7 +891,11 @@
   }
 
   .safety-item .glyph-dot {
-    margin-bottom: 36px;
+    --art: 56px;
+    --dot-size: 30px;
+    --dot-at: 22px;
+    --glyph: 48px;
+    margin-bottom: 20px;
   }
 
   .safety-item h3 {
@@ -838,44 +903,49 @@
   }
 
   .safety-item p {
-    margin-top: 18px;
-  }
-
-  .contribute {
-    padding-top: 190px;
+    margin-top: 20px;
+    font-size: 15px;
+    line-height: 1.55;
   }
 
   .contribute-grid {
-    grid-template-columns: 1fr 280px;
+    grid-template-columns: 1fr auto;
     align-items: end;
-    row-gap: 0;
+    gap: 72px 0;
+  }
+
+  .contribute-grid > div:first-child {
+    max-width: 720px;
   }
 
   .contribute-grid .paths {
     grid-column: 1 / -1;
     grid-row: 2;
-    margin-top: 72px;
   }
 
   .contribute-side {
     grid-column: 2;
     grid-row: 1;
+    gap: 24px;
+    justify-items: end;
   }
 
   .contribute h2 {
-    margin-top: 32px;
+    margin-top: 28px;
   }
 
   .contribute .lede {
-    margin-top: 44px;
-    max-width: 560px;
-    font-size: 19px;
+    margin-top: 28px;
+    font-size: 20px;
   }
 
-  .contribute-side {
-    gap: 24px;
-    justify-items: end;
-    padding-bottom: 66px;
+  .crowd i {
+    width: 44px;
+    height: 44px;
+  }
+
+  .crowd span {
+    font-size: 13px;
   }
 
   .contribute-side .cmd {
@@ -888,6 +958,33 @@
 
   .paths {
     gap: 24px;
-    margin-top: 72px;
+  }
+
+  .path-card {
+    grid-template-columns: 64px 1fr auto;
+    gap: 24px;
+    padding: 32px;
+    border-radius: 28px;
+  }
+
+  .path-card .glyph-dot {
+    --art: 64px;
+    --dot-size: 36px;
+    --dot-at: 24px;
+    --glyph: 56px;
+  }
+
+  .path-card h3 {
+    font-size: 22px;
+    letter-spacing: -0.023em;
+  }
+
+  .path-card p {
+    display: block;
+  }
+
+  .path-card .arrow {
+    width: 20px;
+    height: 20px;
   }
 }
