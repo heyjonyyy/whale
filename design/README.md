@@ -92,11 +92,12 @@ Owners sign in with a passkey (Google as the first-time fallback) and approve se
 - MCP OAuth: protected-resource and authorization-server metadata, dynamic client registration, client ID metadata documents, PKCE S256 only, https or loopback redirects, resource-bound tokens, 1-hour access tokens, 30-day refresh tokens with reuse detection, revocation (`src/gateway/routes-oauth.ts`, `src/gateway/oauth-store.ts`).
 - Consent page with wallet and limits, and a list of what the agent can and cannot do under them that updates as the limits change (`web/src/pages/Connect.tsx`, `web/src/scope.ts`). Google sign-in (`web/src/pages/Login.tsx`). API keys shown once and hashed, with rotate and revoke (`src/gateway/agents.ts`, `web/src/pages/Agents.tsx`). Passkeys for step-up and approvals (`src/gateway/routes-passkeys.ts`).
 - A stdio forwarder that uses `WHALE_GATEWAY_URL` and `WHALE_API_KEY` (`src/mcp-server.ts:119`).
+- Device authorization grant (RFC 8628): `/oauth/device_authorization`, the `/device` page, and polling on `/oauth/token` (`src/gateway/routes-device.ts`, `src/gateway/device-store.ts`, `web/src/pages/Device.tsx`). `node dist/src/cli.js login` prints the code and stores the tokens in `~/.config/whale/credentials` with mode 0600 (`src/login.ts`). The page asks for no passkey, the same as the consent page.
 
 ### Designed here, not built yet
 
-- `whale` CLI: `init`, `login`, `logout`, `status`, `doctor --gateway`, `mcp install <host>`. `package.json` has no `bin`, and `src/cli.ts` only runs wallet commands.
-- Device authorization grant: endpoint, `/device` page, and polling. `grant_types_supported` lists only `authorization_code` and `refresh_token`.
+- `whale` CLI: `init`, `logout`, `status`, `doctor --gateway`, `mcp install <host>`. `package.json` has no `bin`, so `login` runs as `node dist/src/cli.js login`.
+- The QR code and the requester's city on the device-code screens. The page shows the address the request came from.
 - Passkey sign-in. Login offers Google only.
 - A "connected" page, and the sign-in method in the Agents table.
 - The stdio forwarder can't use OAuth or device tokens yet, only an API key.

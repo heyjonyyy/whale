@@ -73,7 +73,7 @@ export function parseCommand(argv: readonly string[]): CliCommand {
     if (!idempotencyKey) throw new Error("--idempotency-key is required with --live");
     return { kind, ...liveBridgeSchema.parse({ ...request, idempotencyKey, mode: "live" }) };
   }
-  throw new Error("usage: quote | swap | bridge | balance | perp-positions | transfer");
+  throw new Error("usage: quote | swap | bridge | balance | perp-positions | transfer | login");
 }
 
 function liveSwapSkipped(command: Extract<WalletCommand, { kind: "swap"; mode: "live" }>): WalletResult {
@@ -109,7 +109,14 @@ async function depsFor(command: WalletCommand) {
 }
 
 const entry = process.argv[1] ?? "";
-if (entry.endsWith("cli.js")) {
+if (entry.endsWith("cli.js") && process.argv[2] === "login") {
+  import("./login.js")
+    .then(({ main }) => main(process.argv.slice(3), process.env))
+    .catch((error: unknown) => {
+      console.error(`whale login: ${error instanceof Error ? error.message : "failed"}`);
+      process.exit(1);
+    });
+} else if (entry.endsWith("cli.js")) {
   let command: CliCommand;
   try {
     command = parseCommand(process.argv.slice(2));

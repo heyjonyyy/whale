@@ -88,6 +88,7 @@ A hosted Whale exposes one MCP endpoint, `https://<gateway>/mcp`. A client that 
 | Hermes | `~/.hermes/config.yaml`: `mcp_servers: { whale: { url: "https://<gateway>/mcp", auth: oauth } }`, or `headers` for a key. See [Hermes](#hermes-nous-research) |
 | VS Code | `.vscode/mcp.json`: `{ "servers": { "whale": { "type": "http", "url": "https://<gateway>/mcp" } } }` |
 | OpenAI Agents SDK | `MCPServerStreamableHttp(params={"url": "https://<gateway>/mcp", "headers": {"Authorization": "Bearer whale_..."}})` |
+| VPS, SSH, no browser | `WHALE_GATEWAY_URL=https://<gateway> node dist/src/cli.js login`. It prints a code and `https://<gateway>/device`. Approve it there from any signed-in phone or computer. The tokens go to `~/.config/whale/credentials` (or `$XDG_CONFIG_HOME/whale/credentials`, or `WHALE_CREDENTIALS`) with mode 0600 and are never printed. The stdio forwarder does not read that file yet |
 | Stdio-only clients | Run `node scripts/mcp-server.mjs` with `WHALE_GATEWAY_URL` and `WHALE_API_KEY` set. The local server then forwards every message to the gateway instead of using local tools |
 | A bot written in TypeScript | `createHostedClient({ gatewayUrl, apiKey })` from this package: `walletStatus`, `depositAddress`, `balance`, `quote`, `swap`, `transfer`, or `call(tool, args)`. It has no dependencies |
 
