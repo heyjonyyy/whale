@@ -224,7 +224,7 @@ function rpc(target, bodyText) {
   const calls = Array.isArray(parsed) ? parsed : [parsed];
   const table = target === "solana" ? SOLANA_RPC : EVM_RPC;
   const replies = calls.map((call) => {
-    const handler = table[call.method];
+    const handler = typeof call.method === "string" && Object.hasOwn(table, call.method) ? table[call.method] : undefined;
     return handler ? { jsonrpc: "2.0", id: call.id, result: handler(target) } : { jsonrpc: "2.0", id: call.id, error: { code: -32601, message: "not mocked" } };
   });
   return json(`rpc ${target} ${calls.map((call) => call.method).join(",")}`, Array.isArray(parsed) ? replies : replies[0]);
