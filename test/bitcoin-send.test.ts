@@ -122,7 +122,7 @@ async function withBitcoin(env: Record<string, string>, coins: bigint[], run: (h
   const stop = signer(queue, jobs, () => refuse.next);
   try {
     const state = world(coins);
-    const base = { BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:1", BITCOIN_WITHDRAW_ADDRESSES: OWNER, OWNER_WITHDRAW_ADDRESSES: EVM_DEST, COINGECKO_API_BASE: priceUrl, DEXSCREENER_API_BASE: priceUrl, MAX_USD_PER_TRADE: "10", DAILY_USD_CAP: "10" };
+    const base = { BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:1", BITCOIN_WITHDRAW_ADDRESSES: OWNER, OWNER_WITHDRAW_ADDRESSES: EVM_DEST, COINGECKO_API_BASE: priceUrl, DEXSCREENER_API_BASE: priceUrl, MAX_USD_PER_TRADE: "10", DAILY_USD_CAP: "10", BITCOIN_MAX_FEE_SATS: "10000", BITCOIN_MAX_FEE_RATE: "50", BITCOIN_MAX_INPUTS: "20" };
     const setup = { evmAddress: EVM, solanaAddress: "So11111111111111111111111111111111111111112", bitcoinPublicKey: hex(secp256k1.getPublicKey(KEY, true)), token: TOKEN, port: 0, answerTimeoutMs: 5_000 };
     const send = localSender({ ...base, ...env }, queue, setup, realPolicy ? { bitcoinIndexer: state.indexer } : { bitcoinIndexer: state.indexer, bitcoinPolicy: fakePolicy(calls) });
     await run({ send, world: state, jobs, calls, refuse });
@@ -174,6 +174,17 @@ test("a dry run plans the send and signs nothing, and its key stays free for the
     assert.equal(jobs.length, 0);
     assert.equal((await send(btc("same", "6000"))).status, "signed");
   }));
+
+for (const name of ["BITCOIN_MAX_FEE_SATS", "BITCOIN_MAX_FEE_RATE", "BITCOIN_MAX_INPUTS"]) {
+  test(`a live send is refused before any signer job while ${name} is unset, and a dry run still plans`, () =>
+    withBitcoin({ [name]: "" }, [100_000n], async ({ send, jobs, calls }) => {
+      const live = await send(btc(`unset-${name}`, "6000"));
+      assert.deepEqual([live.status, live.reason], ["skipped", `${name} is not set, so live bitcoin sends are refused`]);
+      assert.deepEqual([jobs.length, calls.length], [0, 0]);
+      const planned = await send(btc(`unset-dry-${name}`, "6000", OWNER, "dry_run"));
+      assert.equal(planned.status, "planned", JSON.stringify(planned));
+    }));
+}
 
 test("a send above MAX_USD_PER_TRADE is refused before signing", () =>
   withBitcoin({}, [100_000n], async ({ send, jobs }) => {

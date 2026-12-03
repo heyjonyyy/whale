@@ -3,9 +3,9 @@ import { BITCOIN_NETWORKS, destinationScript, type BitcoinNetwork, type Script }
 export type BitcoinConfig = {
   readonly network: BitcoinNetwork;
   readonly esploraUrl: string;
-  readonly maxFeeSats: bigint;
-  readonly maxFeeRate: number;
-  readonly maxInputs: number;
+  readonly maxFeeSats: bigint | null;
+  readonly maxFeeRate: number | null;
+  readonly maxInputs: number | null;
   readonly destinations: readonly Script[];
 };
 
@@ -16,9 +16,13 @@ export const ESPLORA_DEFAULTS: Readonly<Record<BitcoinNetwork, string | null>> =
   regtest: null,
 };
 
-function positive(env: NodeJS.ProcessEnv, name: string, fallback: number, integer: boolean): number {
+const ALL_SATS = 2_100_000_000_000_000n;
+const INPUT_CEILING = 100;
+
+function positive(env: NodeJS.ProcessEnv, name: string, integer: boolean): number | null {
   const raw = env[name]?.trim();
-  const value = raw ? Number(raw) : fallback;
+  if (!raw) return null;
+  const value = Number(raw);
   if (!(Number.isFinite(value) && value > 0) || (integer && !Number.isSafeInteger(value))) throw new Error(`${name} must be a positive ${integer ? "integer" : "number"}`);
   return value;
 }
@@ -31,8 +35,8 @@ export function bitcoinConfig(env: NodeJS.ProcessEnv): BitcoinConfig | null {
   const esploraUrl = env.BITCOIN_ESPLORA_URL?.trim() || ESPLORA_DEFAULTS[chosen];
   if (!esploraUrl) throw new Error(`BITCOIN_NETWORK=${chosen} needs BITCOIN_ESPLORA_URL`);
   if (!/^https?:$/.test(new URL(esploraUrl).protocol)) throw new Error("BITCOIN_ESPLORA_URL must be an http or https URL");
-  const maxInputs = positive(env, "BITCOIN_MAX_INPUTS", 20, true);
-  if (maxInputs > 100) throw new Error("BITCOIN_MAX_INPUTS must be at most 100");
+  const maxInputs = positive(env, "BITCOIN_MAX_INPUTS", true);
+  if (maxInputs !== null && maxInputs > INPUT_CEILING) throw new Error("BITCOIN_MAX_INPUTS must be at most 100");
   const destinations = (env.BITCOIN_WITHDRAW_ADDRESSES ?? "")
     .split(",")
     .map((item) => item.trim())
@@ -42,12 +46,26 @@ export function bitcoinConfig(env: NodeJS.ProcessEnv): BitcoinConfig | null {
       if (!script) throw new Error(`BITCOIN_WITHDRAW_ADDRESSES has ${address}, which is not a ${chosen} address`);
       return script;
     });
+  const maxFeeSats = positive(env, "BITCOIN_MAX_FEE_SATS", true);
   return {
     network: chosen,
     esploraUrl,
-    maxFeeSats: BigInt(positive(env, "BITCOIN_MAX_FEE_SATS", 10_000, true)),
-    maxFeeRate: positive(env, "BITCOIN_MAX_FEE_RATE", 50, false),
+    maxFeeSats: maxFeeSats === null ? null : BigInt(maxFeeSats),
+    maxFeeRate: positive(env, "BITCOIN_MAX_FEE_RATE", false),
     maxInputs,
     destinations,
   };
+}
+
+export type BitcoinLimits = { readonly maxFeeSats: bigint; readonly maxFeeRate: number; readonly maxInputs: number };
+
+
+export function bitcoinLimits(bitcoin: BitcoinConfig, live: boolean): BitcoinLimits | string {
+  const { maxFeeSats, maxFeeRate, maxInputs } = bitcoin;
+  if (live) {
+    if (maxFeeSats === null) return "BITCOIN_MAX_FEE_SATS is not set, so live bitcoin sends are refused";
+    if (maxFeeRate === null) return "BITCOIN_MAX_FEE_RATE is not set, so live bitcoin sends are refused";
+    if (maxInputs === null) return "BITCOIN_MAX_INPUTS is not set, so live bitcoin sends are refused";
+  }
+  return { maxFeeSats: maxFeeSats ?? ALL_SATS, maxFeeRate: maxFeeRate ?? Number.POSITIVE_INFINITY, maxInputs: maxInputs ?? INPUT_CEILING };
 }

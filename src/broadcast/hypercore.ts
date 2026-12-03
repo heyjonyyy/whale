@@ -34,6 +34,7 @@ export async function withdrawHypercore(input: {
     time: nextHyperliquidNonce(input.now?.()),
     isMainnet: isHyperliquidMainnet(config.hyperliquidUrl),
   });
+  if (config.maxWithdrawDailyAmount === null) throw new Error("hypercore: MAX_WITHDRAW_DAILY_AMOUNT is not set, so withdrawals are refused");
   const reserved = await journal.reserve(key, HYPERCORE_WITHDRAW_SCOPE, input.amount, input.day, config.maxWithdrawDailyAmount);
   if (reserved === "cap") throw new Error(`hypercore: daily withdraw cap ${config.maxWithdrawDailyAmount} USD`);
   if (reserved === "exists") throw new Error("hypercore: this withdrawal is already reserved");

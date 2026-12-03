@@ -70,8 +70,8 @@ export type AppConfig = LimitConfig & {
   reconcileIntervalMs: number;
   adminToken: string | null;
   withdrawEnabled: boolean;
-  maxWithdrawAmount: number;
-  maxWithdrawDailyAmount: number;
+  maxWithdrawAmount: number | null;
+  maxWithdrawDailyAmount: number | null;
   hypercoreSellLimits: Record<string, bigint>;
   tokenRecoveryAllowlist: string[];
   spendTimezone: string;

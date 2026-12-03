@@ -5,7 +5,7 @@ const BUILDER_ASSETS = 100_000;
 const WITHDRAW_FIELDS = ["type", "hyperliquidChain", "signatureChainId", "destination", "amount", "time"];
 
 export type HypercoreLimits = { maxLeverage: number | null; maxOrderUsd: number | null; sellLimits: Readonly<Record<string, bigint>> };
-export type HypercoreWithdrawPolicy = { owner: string; withdrawAllowlist: readonly string[]; maxWithdrawUsd: number; isMainnet: boolean };
+export type HypercoreWithdrawPolicy = { owner: string; withdrawAllowlist: readonly string[]; maxWithdrawUsd: number | null; isMainnet: boolean };
 
 export function hypercoreSellKey(asset: number): string {
   return `hypercore:${asset < SPOT_ASSETS ? "perp" : "spot"}:${asset}:sold`;
@@ -98,6 +98,7 @@ export function assertHyperliquidWithdraw(action: WithdrawAction, policy: Hyperc
   const allowed = [policy.owner, ...policy.withdrawAllowlist].map((item) => item.toLowerCase());
   if (!allowed.includes(row.destination)) refuse("withdraw destination is not this wallet or allowlisted");
   if (typeof row.amount !== "string" || !/^(0|[1-9]\d*)(\.\d{0,5}[1-9])?$/.test(row.amount) || !(Number(row.amount) > 0)) refuse("withdraw amount is not a positive USD amount");
+  if (policy.maxWithdrawUsd === null) refuse("MAX_WITHDRAW_AMOUNT is not set, so withdrawals are refused");
   if (Number(row.amount) > policy.maxWithdrawUsd) refuse(`withdraw amount ${row.amount} USD exceeds the ${policy.maxWithdrawUsd} USD signing policy`);
   if (!Number.isSafeInteger(row.time) || (row.time as number) <= 0) refuse("withdraw time is not a millisecond timestamp");
 }

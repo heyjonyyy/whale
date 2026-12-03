@@ -93,8 +93,8 @@ test("the withdraw policy pays only this wallet or the allowlist, within the cap
   }
 });
 
-function wallet() {
-  const config = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: TESTNET, OWNER_WITHDRAW_ADDRESSES: LISTED, MAX_WITHDRAW_AMOUNT: "25", MAX_WITHDRAW_DAILY_AMOUNT: "30" });
+function wallet(caps: Record<string, string> = { MAX_WITHDRAW_AMOUNT: "25", MAX_WITHDRAW_DAILY_AMOUNT: "30" }) {
+  const config = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: TESTNET, OWNER_WITHDRAW_ADDRESSES: LISTED, ...caps });
   const signer = withPolicy(keystoreSigner({ evm: new Secret(WALLET_KEY), solana: null, hyperliquid: null, evmAddress: privateKeyToAccount(WALLET_KEY).address, solanaAddress: null }), config);
   const posts: { url: string; body: { action: Parameters<typeof withdrawTypedData>[0]; nonce: number; signature: { r: Hex; s: Hex; v: number } } }[] = [];
   let reply: unknown = { status: "ok", response: { type: "default" } };
@@ -127,6 +127,19 @@ test("a HyperCore withdrawal to this wallet's Arbitrum address is signed by it a
   reply({ status: "ok", response: { type: "default" } });
   await send("w5", LISTED, 10);
   assert.equal(posts.length, 5);
+});
+
+test("a HyperCore withdrawal is refused before any post while MAX_WITHDRAW_AMOUNT or MAX_WITHDRAW_DAILY_AMOUNT is unset", async () => {
+  assert.deepEqual([loadConfig(CAPS).maxWithdrawAmount, loadConfig(CAPS).maxWithdrawDailyAmount], [null, null], "neither withdraw cap has a default");
+  const cases: [Record<string, string>, RegExp][] = [
+    [{ MAX_WITHDRAW_DAILY_AMOUNT: "30" }, /^Error: hypercore: MAX_WITHDRAW_AMOUNT is not set, so withdrawals are refused$/],
+    [{ MAX_WITHDRAW_AMOUNT: "25" }, /^Error: hypercore: MAX_WITHDRAW_DAILY_AMOUNT is not set, so withdrawals are refused$/],
+  ];
+  for (const [caps, refusal] of cases) {
+    const { config, signer, posts, fetchImpl, journal } = wallet(caps);
+    await assert.rejects(() => withdrawHypercore({ config, signer, to: OWN, amount: 1, key: "unset", day: "2026-11-19", journal, fetchImpl }), refusal);
+    assert.equal(posts.length, 0);
+  }
 });
 
 test("a HyperCore perp sell with no long opens a short, as on main, and the signing policy charges it by size", async () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { WalletCommand } from "../commands.js";
-import type { AppConfig, BitcoinConfig } from "../config.js";
+import { bitcoinLimits, type AppConfig, type BitcoinConfig } from "../config.js";
 import type { SignerQueue } from "../signer-queue.js";
 import { assertBitcoinSigning, type BitcoinSpend } from "../signing-policy/bitcoin.js";
 import { liveCaps } from "../limits.js";
@@ -87,13 +87,15 @@ async function sendOnce(deps: BitcoinSendDeps, command: SendBitcoin): Promise<Bi
   const to = destinationScript(command.to, bitcoin.network);
   if (!to) return skipped(`${command.to} is not a ${bitcoin.network} bitcoin address`);
   if (!bitcoin.destinations.some((script) => sameScript(script, to))) return skipped("destination is not in BITCOIN_WITHDRAW_ADDRESSES");
+  const limits = bitcoinLimits(bitcoin, command.mode === "live");
+  if (typeof limits === "string") return skipped(limits);
   const feeRate = await indexer.feeRate();
-  if (feeRate > bitcoin.maxFeeRate) return skipped(`the fee market is at ${feeRate} sat/vB, above BITCOIN_MAX_FEE_RATE ${bitcoin.maxFeeRate}`);
-  const selection = selectCoins(await indexer.utxos(wallet.address), to, BigInt(command.sats), wallet.script, feeRate, bitcoin);
+  if (feeRate > limits.maxFeeRate) return skipped(`the fee market is at ${feeRate} sat/vB, above BITCOIN_MAX_FEE_RATE ${limits.maxFeeRate}`);
+  const selection = selectCoins(await indexer.utxos(wallet.address), to, BigInt(command.sats), wallet.script, feeRate, limits);
   if (selection.kind === "refused") return skipped(selection.reason);
   const unsigned = unsignedTransaction(selection.plan, wallet.script);
   const previous = await Promise.all(selection.plan.inputs.map((input) => indexer.transaction(input.txid)));
-  const spent = deps.policy(unsigned, previous, { own: wallet.script, destinations: bitcoin.destinations, maxFeeSats: bitcoin.maxFeeSats, maxInputs: bitcoin.maxInputs, network: bitcoin.network });
+  const spent = deps.policy(unsigned, previous, { own: wallet.script, destinations: bitcoin.destinations, maxFeeSats: limits.maxFeeSats, maxInputs: limits.maxInputs, network: bitcoin.network });
   const unit = await deps.btcUsd();
   if (unit === null) return skipped("no USD price for BTC, so the caps cannot be checked");
   const plan = { inputs: selection.plan.inputs.length, feeSats: String(spent.feeSats), feeRate, spentSats: String(spent.spentSats), usd: satsUsd(spent.spentSats, unit) };
