@@ -3,6 +3,7 @@ import type { WalletCommand } from "../commands.js";
 import type { AppConfig, BitcoinConfig } from "../config.js";
 import type { SignerQueue } from "../signer-queue.js";
 import { assertBitcoinSigning, type BitcoinSpend } from "../signing-policy/bitcoin.js";
+import { liveCaps } from "../limits.js";
 import type { SpendJournal } from "../spend.js";
 import { SignerRefusal, type KeystorePublic, type SignerJobRecord } from "../whale-signer.js";
 import { esploraIndexer, SimulationRefused, transactionId, type BitcoinIndexer } from "./esplora.js";
@@ -27,7 +28,7 @@ export type BitcoinOverrides = { readonly bitcoinIndexer?: BitcoinIndexer; reado
 
 export type BitcoinSendDeps = {
   readonly bitcoin: BitcoinConfig;
-  readonly caps: { readonly maxUsdPerTrade: number; readonly dailyUsdCap: number };
+  readonly caps: { readonly maxUsdPerTrade: number | null; readonly dailyUsdCap: number | null };
   readonly wallet: BitcoinWallet;
   readonly indexer: BitcoinIndexer;
   readonly queue: SignerQueue;
@@ -96,10 +97,12 @@ async function sendOnce(deps: BitcoinSendDeps, command: SendBitcoin): Promise<Bi
   const unit = await deps.btcUsd();
   if (unit === null) return skipped("no USD price for BTC, so the caps cannot be checked");
   const plan = { inputs: selection.plan.inputs.length, feeSats: String(spent.feeSats), feeRate, spentSats: String(spent.spentSats), usd: satsUsd(spent.spentSats, unit) };
-  if (!(plan.usd <= deps.caps.maxUsdPerTrade)) return skipped(`notional exceeds ${deps.caps.maxUsdPerTrade} USD`, plan);
+  if (deps.caps.maxUsdPerTrade !== null && !(plan.usd <= deps.caps.maxUsdPerTrade)) return skipped(`notional exceeds ${deps.caps.maxUsdPerTrade} USD`, plan);
   if (command.mode === "dry_run") return { kind: "send_bitcoin", status: "planned", reason: "dry-run: nothing was signed", jobs: [], plan };
+  const caps = liveCaps(deps.caps);
+  if (typeof caps === "string") return skipped(caps, plan);
   const reserved = await deps.spend.reserve(command.idempotencyKey, plan.usd);
-  if (reserved === "cap") return skipped(`daily cap ${deps.caps.dailyUsdCap} USD`, plan);
+  if (reserved === "cap") return skipped(`daily cap ${caps.dailyUsdCap} USD`, plan);
   if (reserved === "exists") return skipped("duplicate spend", plan);
   const release = () => deps.spend.release(command.idempotencyKey).catch(() => undefined);
   const jobs: SignerJobRecord[] = [];

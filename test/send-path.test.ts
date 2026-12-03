@@ -16,7 +16,7 @@ import { buildPairMap } from "../src/pairs.js";
 import { screenToken } from "../src/screening.js";
 import { reconcileDecision } from "../src/spend.js";
 import { WSOL_MINT } from "../src/signing-policy.js";
-import { hyperMarketAt, tagOf, zeroExData } from "./fixtures.js";
+import { CAPS, hyperMarketAt, tagOf, zeroExData } from "./fixtures.js";
 
 const USDC = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const WETH = "0xcccccccccccccccccccccccccccccccccccccccc";
@@ -132,7 +132,7 @@ function zeroEx(byBuy: Record<string, Firm>, seen: URL[]): typeof fetch {
   };
 }
 
-const evmConfig = loadConfig({ RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" });
+const evmConfig = loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", ZEROX_API_KEY: "zeroex-key" });
 const leg1: RouteLeg = { sellAddress: USDC, buyAddress: WETH, sellAmount: "5000000", spentUsd: 5, priceUsd: 2000, decimals: 18, impactPct: 0 };
 const leg2: RouteLeg = { sellAddress: WETH, buyAddress: TOKEN, sellAmount: "2500000000000000", spentUsd: 5, priceUsd: 0.5, decimals: 6, impactPct: 0 };
 const firmQuotes: Record<string, Firm> = {
@@ -509,7 +509,7 @@ test("a solana send whose blockhash expires is reported as expired", async () =>
     },
   };
   const tx = await withdrawNative({
-    config: loadConfig({ SOLANA_RPC_URL: "http://fake.invalid" }),
+    config: loadConfig({ ...CAPS, SOLANA_RPC_URL: "http://fake.invalid" }),
     signer,
     chainKey: "solana",
     to: Keypair.generate().publicKey.toBase58(),
@@ -571,7 +571,7 @@ function exchange(orderReply: unknown, seen: unknown[]): typeof fetch {
 }
 
 test("hyperliquid replies decide commit or release", async () => {
-  const hyperConfig = loadConfig({ HYPERLIQUID_API_URL: "https://hl.invalid", MAX_USD_PER_TRADE: "10" });
+  const hyperConfig = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: "https://hl.invalid", MAX_USD_PER_TRADE: "10" });
   const run = async (key: string, reply: unknown) => {
     resetExecutorState();
     const spend = new Map<string, string>();
@@ -604,7 +604,7 @@ test("hyperliquid replies decide commit or release", async () => {
 
 test("a hyperliquid spot buy sends only the order, with no leverage action", async () => {
   resetExecutorState();
-  const hyperConfig = loadConfig({ HYPERLIQUID_API_URL: "https://hl.invalid" });
+  const hyperConfig = loadConfig({ ...CAPS, HYPERLIQUID_API_URL: "https://hl.invalid" });
   const seen: unknown[] = [];
   const filled = { status: "ok", response: { type: "order", data: { statuses: [{ filled: { totalSz: "5", avgPx: "1.001", oid: 9 } }] } } };
   const deps: ExecutorDeps = {
@@ -660,7 +660,7 @@ test("a solana expiry is rechecked on every rpc before it is declared", async ()
     },
   };
   const tx = await withdrawNative({
-    config: loadConfig({ SOLANA_RPC_URL: "http://fake.invalid" }),
+    config: loadConfig({ ...CAPS, SOLANA_RPC_URL: "http://fake.invalid" }),
     signer,
     chainKey: "solana",
     to: Keypair.generate().publicKey.toBase58(),
@@ -687,10 +687,10 @@ test("a hyperliquid sizing failure is skipped, not thrown", async () => {
 test("live screening denies a token whose tax fields are missing", async () => {
   const row = async () => new Response(JSON.stringify({ code: 1, result: { [TOKEN]: { is_honeypot: "0", cannot_sell_all: "0" } } }), { status: 200 });
   const token = { chainKey: "base", chain: { kind: "evm" as const, chainId: 8453 }, contract: TOKEN };
-  assert.equal(await screenToken(loadConfig({ WHALE_BROADCAST: "true" }), token, row), "deny");
-  assert.equal(await screenToken(loadConfig({ TOKEN_SCREENING: "true" }), token, row), "allow");
+  assert.equal(await screenToken(loadConfig({ ...CAPS, WHALE_BROADCAST: "true" }), token, row), "deny");
+  assert.equal(await screenToken(loadConfig({ ...CAPS, TOKEN_SCREENING: "true" }), token, row), "allow");
   const taxed = async () => new Response(JSON.stringify({ code: 1, result: { [TOKEN]: { is_honeypot: "0", buy_tax: "0.01", sell_tax: "0" } } }), { status: 200 });
-  assert.equal(await screenToken(loadConfig({ WHALE_BROADCAST: "true" }), token, taxed), "deny");
+  assert.equal(await screenToken(loadConfig({ ...CAPS, WHALE_BROADCAST: "true" }), token, taxed), "deny");
 });
 
 test("reconciliation commits landed rows, releases dead ones, and keeps what it cannot prove", () => {
@@ -727,7 +727,7 @@ test("an aged evm hash is not released while any RPC has its receipt, and the no
   lagging.mined = 8;
   fresh.mined = 8;
   fresh.receipts.set("0xdead", success);
-  const config = loadConfig({ RPC_URLS_137: "http://lagging.invalid,http://fresh.invalid" });
+  const config = loadConfig({ ...CAPS, RPC_URLS_137: "http://lagging.invalid,http://fresh.invalid" });
   const io: SendIo = { ...clockIo(lagging.rpc), evm: (_chainId, rpcs) => (rpcs.length === 1 && rpcs[0] === "http://fresh.invalid" ? fresh.rpc : lagging.rpc) };
   const aged = { chainKey: "polygon", txHash: "0xdead", from: OWNER, nonce: 7 };
   assert.equal(await lookupAgedTx(config, aged, io), "landed", "the lagging node's missing receipt does not outvote the node that has it");
@@ -738,7 +738,7 @@ test("an aged evm hash is not released while any RPC has its receipt, and the no
     throw new Error("fetch failed");
   };
   await assert.rejects(() => lookupAgedTx(config, aged, io), /fetch failed/, "an RPC that cannot answer leaves the row held");
-  await lookupAgedTx(loadConfig({ RPC_URLS_137: "http://lagging.invalid", REORG_DEPTH_JSON: JSON.stringify({ "137": 128 }) }), aged, io);
+  await lookupAgedTx(loadConfig({ ...CAPS, RPC_URLS_137: "http://lagging.invalid", REORG_DEPTH_JSON: JSON.stringify({ "137": 128 }) }), aged, io);
   assert.deepEqual(lagging.depths, [64, 64, 64, 128]);
 });
 
@@ -767,7 +767,7 @@ test("a definite rejection from a private relay keeps the send counted as broadc
   chain.rpc.sendRaw = async () => {
     throw new Error("nonce too low");
   };
-  const config = loadConfig({ RPC_URL_8453: "http://fake.invalid", MEV_RPC_URL_8453: "http://relay.invalid", ZEROX_API_KEY: "zeroex-key" });
+  const config = loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", MEV_RPC_URL_8453: "http://relay.invalid", ZEROX_API_KEY: "zeroex-key" });
   const send = () => withdrawNative({ config, signer: evmSigner([]), chainKey: "base", to: DEST, amount: 100_000_000_000_000n, io: clockIo(chain.rpc) });
   await assert.rejects(send, (error: unknown) => error instanceof BroadcastError && error.broadcast);
 });
@@ -810,7 +810,7 @@ test("a native buy on Base adds the receipt's L1 fee back, so a buy that paid ou
 });
 
 const RELAY = "http://relay.invalid";
-const relayConfig = loadConfig({ RPC_URL_8453: "http://fake.invalid", MEV_RPC_URL_8453: RELAY, ZEROX_API_KEY: "zeroex-key" });
+const relayConfig = loadConfig({ ...CAPS, RPC_URL_8453: "http://fake.invalid", MEV_RPC_URL_8453: RELAY, ZEROX_API_KEY: "zeroex-key" });
 
 function relayIo(chain: FakeChain, answer: () => string, sleep?: () => void): SendIo {
   resetRpcClients();

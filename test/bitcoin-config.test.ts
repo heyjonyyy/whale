@@ -9,6 +9,7 @@ import { assertLiveEdges, loadConfig } from "../src/config.js";
 import { BITCOIN_KEY, bitcoinWallet, destinationScript } from "../src/bitcoin/wallet.js";
 import { priceKey } from "../src/prices.js";
 import { keystorePublic } from "../src/whale-signer.js";
+import { CAPS } from "./fixtures.js";
 
 const KEY = new Uint8Array(32).fill(0x11);
 const EVM = privateKeyToAccount(`0x${"11".repeat(32)}`).address;
@@ -17,29 +18,29 @@ const OWNER = bitcoinWallet(PUBLIC, EVM, "regtest").address;
 const OWNER_MAINNET = bitcoinWallet(PUBLIC, EVM, "bitcoin").address;
 
 test("Bitcoin is off until BITCOIN_NETWORK is set", () => {
-  assert.equal(loadConfig({}).bitcoin, null);
-  assert.equal(loadConfig({ BITCOIN_NETWORK: " " }).bitcoin, null);
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "mainnet" }), /BITCOIN_NETWORK must be one of bitcoin, testnet, signet, regtest/);
+  assert.equal(loadConfig({ ...CAPS }).bitcoin, null);
+  assert.equal(loadConfig({ ...CAPS, BITCOIN_NETWORK: " " }).bitcoin, null);
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "mainnet" }), /BITCOIN_NETWORK must be one of bitcoin, testnet, signet, regtest/);
 });
 
 test("the withdraw addresses decode to scripts for the configured network, and any other network fails the load", () => {
-  const config = loadConfig({ BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: ` ${OWNER} ,` });
+  const config = loadConfig({ ...CAPS, BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: ` ${OWNER} ,` });
   assert.deepEqual(config.bitcoin?.destinations, [destinationScript(OWNER, "regtest")]);
   assert.equal(config.bitcoin?.maxFeeSats, 10_000n);
   assert.equal(config.bitcoin?.maxFeeRate, 50);
   assert.equal(config.bitcoin?.maxInputs, 20);
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: OWNER_MAINNET }), /which is not a regtest address/);
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "bitcoin", BITCOIN_WITHDRAW_ADDRESSES: EVM }), /which is not a bitcoin address/);
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "regtest", BITCOIN_ESPLORA_URL: "http://127.0.0.1:3002", BITCOIN_WITHDRAW_ADDRESSES: OWNER_MAINNET }), /which is not a regtest address/);
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "bitcoin", BITCOIN_WITHDRAW_ADDRESSES: EVM }), /which is not a bitcoin address/);
 });
 
 test("Esplora defaults to mempool.space per network, regtest needs its own, and live mainnet pins mempool.space", () => {
-  assert.equal(loadConfig({ BITCOIN_NETWORK: "bitcoin" }).bitcoin?.esploraUrl, "https://mempool.space/api");
-  assert.equal(loadConfig({ BITCOIN_NETWORK: "signet" }).bitcoin?.esploraUrl, "https://mempool.space/signet/api");
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "regtest" }), /needs BITCOIN_ESPLORA_URL/);
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "bitcoin", BITCOIN_MAX_FEE_SATS: "1.5" }), /BITCOIN_MAX_FEE_SATS must be a positive integer/);
-  assert.throws(() => loadConfig({ BITCOIN_NETWORK: "bitcoin", BITCOIN_MAX_INPUTS: "500" }), /at most 100/);
+  assert.equal(loadConfig({ ...CAPS, BITCOIN_NETWORK: "bitcoin" }).bitcoin?.esploraUrl, "https://mempool.space/api");
+  assert.equal(loadConfig({ ...CAPS, BITCOIN_NETWORK: "signet" }).bitcoin?.esploraUrl, "https://mempool.space/signet/api");
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "regtest" }), /needs BITCOIN_ESPLORA_URL/);
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "bitcoin", BITCOIN_MAX_FEE_SATS: "1.5" }), /BITCOIN_MAX_FEE_SATS must be a positive integer/);
+  assert.throws(() => loadConfig({ ...CAPS, BITCOIN_NETWORK: "bitcoin", BITCOIN_MAX_INPUTS: "500" }), /at most 100/);
   const env = { WHALE_BROADCAST: "true", BITCOIN_NETWORK: "bitcoin", BITCOIN_ESPLORA_URL: "https://esplora.example/api" };
-  assert.throws(() => assertLiveEdges(loadConfig(env), env), /live mode pins BITCOIN_ESPLORA_URL to https:\/\/mempool.space\/api/);
+  assert.throws(() => assertLiveEdges(loadConfig({ ...CAPS, ...env }), env), /live mode pins BITCOIN_ESPLORA_URL to https:\/\/mempool.space\/api/);
 });
 
 test("the keystore's bitcoinPublicKey is read only when it belongs to the keystore's evmAddress", () => {
