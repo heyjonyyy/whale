@@ -17,32 +17,21 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
-  --fg: #0a0a0a;
+  --ink: #0a0a0a;
   --muted: #5c5c5c;
-  --edge: #0a0a0a;
-  --rule: #848484;
-  --hairline: #f2f2f2;
-  --grid: #f3f3f3;
-  --soft-edge: #e3e3e3;
-  --faint: #bdbdbd;
-  --link: #5348cf;
-  --violet: #c0b7f5;
-  --violet-tint: #f5f3fd;
-  --violet-soft: #eae7fc;
-  --violet-ink: #6a5fe0;
-  --mint-tint: #e0f6ee;
-  --green: #2ec08b;
-  --peach: #ffd9c4;
-  --peach-dot: #ffb38a;
-  --mint: #96dfc5;
-  --sky: #bde1ff;
-  --sky-dot: #7cc0ff;
-  --lavender: #d5cff8;
-  --lavender-dot: #a99cf2;
-  --butter: #ffedb0;
-  --butter-dot: #ffdc62;
-  --btn-bg: #0a0a0a;
-  --btn-fg: #ffffff;
+  --line: #0a0a0a;
+  --hairline: #0a0a0a1a;
+  --grid: #0a0a0a0d;
+  --on-ink: #ffffff;
+  --lavender: #ab9ff2;
+  --violet: #4e44ce;
+  --mint: #2ec08b;
+  --peach: #ffb38a;
+  --sky: #7cc4ff;
+  --butter: #ffdc62;
+  --wash: #ab9ff21f;
+  --check-bg: #2ec08b26;
+  --link: var(--violet);
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --page: 1200px;
@@ -53,32 +42,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0a0a0a;
-    --fg: #f2f2f2;
+    --ink: #f5f5f4;
     --muted: #a3a3a3;
-    --edge: #d4d4d4;
-    --rule: #6b6b6b;
-    --hairline: #1d1d1d;
-    --grid: #151515;
-    --soft-edge: #2e2e2e;
-    --faint: #4a4a4a;
-    --link: #aba2f7;
-    --violet: #6e62c9;
-    --violet-tint: #1a1730;
-    --violet-soft: #2a2550;
-    --violet-ink: #aba2f7;
-    --mint-tint: #12302a;
-    --green: #2ec08b;
-    --peach: #6b4632;
-    --peach-dot: #ffb38a;
-    --mint: #255e4b;
-    --sky: #23476b;
-    --sky-dot: #7cc0ff;
-    --lavender: #3d3675;
-    --lavender-dot: #a99cf2;
-    --butter: #5f5222;
-    --butter-dot: #ffdc62;
-    --btn-bg: #f2f2f2;
-    --btn-fg: #0a0a0a;
+    --line: #f5f5f4;
+    --hairline: #f5f5f41f;
+    --grid: #f5f5f40f;
+    --on-ink: #0a0a0a;
+    --link: var(--lavender);
   }
 }
 
@@ -96,7 +66,7 @@ html {
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--fg);
+  color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.5;
@@ -150,7 +120,7 @@ pre,
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet-ink);
+  outline: 2px solid var(--lavender);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -181,8 +151,8 @@ pre,
   z-index: 10;
   padding: 10px 18px;
   border-radius: 999px;
-  background: var(--btn-bg);
-  color: var(--btn-fg);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .skip-link:focus {
@@ -227,7 +197,7 @@ pre,
 .nav-links a:hover,
 .footer-links a:hover,
 .menu-links a:hover {
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .nav .nav-github {
@@ -243,7 +213,7 @@ pre,
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: 999px;
   list-style: none;
   cursor: pointer;
@@ -270,7 +240,7 @@ pre,
   display: grid;
   min-width: 200px;
   padding: 10px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: 24px;
   background: var(--bg);
   font-size: 16px;
@@ -289,24 +259,24 @@ pre,
   height: 52px;
   padding: 0 28px;
   border-radius: 999px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   font-size: 16px;
   white-space: nowrap;
   transition: background-color var(--ease), color var(--ease), border-color var(--ease);
 }
 
 .pill-solid {
-  background: var(--btn-bg);
-  border-color: var(--btn-bg);
-  color: var(--btn-fg);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
 
 .pill-solid:hover {
-  background: color-mix(in srgb, var(--btn-bg) 82%, var(--violet-ink));
+  background: color-mix(in srgb, var(--ink) 82%, var(--lavender));
 }
 
 .pill-line:hover {
-  background: var(--violet-tint);
+  background: var(--wash);
 }
 
 .pill-sm {
@@ -359,14 +329,14 @@ pre,
 .compare thead th {
   height: 60px;
   padding-top: 16px;
-  border-bottom-color: var(--rule);
+  border-bottom-color: var(--line);
   font-family: var(--sans);
   font-size: 15px;
   color: var(--muted);
 }
 
 .compare thead th.whale {
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .compare tbody th {
@@ -377,7 +347,7 @@ pre,
   font-size: 14.5px;
   line-height: 1.3;
   font-weight: 300;
-  color: var(--fg);
+  color: var(--ink);
 }
 
 .compare tbody th small {
@@ -389,17 +359,17 @@ pre,
 }
 
 .compare .whale {
-  border-left: 1.5px solid var(--violet);
-  border-right: 1.5px solid var(--violet);
+  border-left: 1.5px solid var(--lavender);
+  border-right: 1.5px solid var(--lavender);
 }
 
 .compare thead .whale {
-  border-top: 1.5px solid var(--violet);
+  border-top: 1.5px solid var(--lavender);
   border-radius: 26px 26px 0 0;
 }
 
 .compare tbody tr:last-child .whale {
-  border-bottom: 1.5px solid var(--violet);
+  border-bottom: 1.5px solid var(--lavender);
   border-radius: 0 0 26px 26px;
 }
 
@@ -424,7 +394,7 @@ pre,
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--mint-tint);
+  background: var(--check-bg);
   vertical-align: middle;
 }
 
@@ -465,11 +435,11 @@ pre,
 
 .issue-group {
   padding-top: 20px;
-  border-top: 1.5px solid var(--rule);
+  border-top: 1.5px solid var(--line);
 }
 
 .issue-group.ours {
-  border-top-color: var(--violet);
+  border-top-color: var(--lavender);
 }
 
 .issue-group h4 {
@@ -532,11 +502,11 @@ pre,
 .footnote a {
   text-decoration: underline;
   text-underline-offset: 3px;
-  text-decoration-color: var(--faint);
+  text-decoration-color: var(--muted);
 }
 
 .paste-card {
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: 28px;
   overflow: hidden;
 }
@@ -559,15 +529,15 @@ pre,
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--peach-dot);
+  background: var(--peach);
 }
 
 .traffic i:nth-child(2) {
-  background: var(--butter-dot);
+  background: var(--butter);
 }
 
 .traffic i:nth-child(3) {
-  background: var(--green);
+  background: var(--mint);
 }
 
 .paste-label {
@@ -588,8 +558,8 @@ pre,
   height: 38px;
   padding: 0 16px 0 14px;
   border-radius: 999px;
-  background: var(--btn-bg);
-  color: var(--btn-fg);
+  background: var(--ink);
+  color: var(--on-ink);
   font-size: 14px;
   transition: background-color var(--ease);
 }
@@ -600,7 +570,7 @@ pre,
 }
 
 .copy-btn:hover {
-  background: color-mix(in srgb, var(--btn-bg) 82%, var(--violet-ink));
+  background: color-mix(in srgb, var(--ink) 82%, var(--lavender));
 }
 
 .paste-body {
@@ -625,7 +595,7 @@ pre,
   gap: 12px;
   margin-top: 16px;
   padding: 22px 44px 22px 20px;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--line);
   border-radius: 20px;
   font-family: var(--mono);
   font-size: 13px;
@@ -634,7 +604,7 @@ pre,
 
 .cmd::before {
   content: "$";
-  color: var(--lavender-dot);
+  color: var(--lavender);
 }
 
 .cmd code {
@@ -656,8 +626,8 @@ pre,
 }
 
 .cmd-copy:hover {
-  color: var(--fg);
-  background: var(--violet-tint);
+  color: var(--ink);
+  background: var(--wash);
 }
 
 .cmd-copy .icon {
@@ -674,7 +644,7 @@ pre,
   display: grid;
   gap: 18px;
   padding-top: 40px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--line);
 }
 
 .footer-row .logo {
