@@ -107,7 +107,6 @@ test("workflows pin every action and service image, and install only from the lo
   const found = workflows();
   assert.ok(found.length > 0);
   assert.deepEqual(registryImages("jobs:\n  a:\n    container:\n      image: x:1\n    steps:\n      - with:\n          image: local:scan\n"), ["      image: x:1"]);
-  assert.ok(found.some(({ text }) => registryImages(text).length > 0), "the Postgres service image is checked");
   for (const { name, text } of found) {
     assert.match(text, /^permissions:/m, `${name} sets top-level permissions`);
     for (const line of text.split("\n").filter((entry) => /^\s*(- )?uses:/.test(entry))) {

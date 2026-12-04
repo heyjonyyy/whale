@@ -2,8 +2,26 @@ name: lifi-step-targets
 
 on:
   pull_request:
+    paths:
+      - .github/workflows/lifi-step-targets.yml
+      - scripts/lifi-step-targets.mjs
+      - src/signing-policy/lifi-targets.ts
+      - signer/src/lifi_targets.rs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
   push:
     branches: [main]
+    paths:
+      - .github/workflows/lifi-step-targets.yml
+      - scripts/lifi-step-targets.mjs
+      - src/signing-policy/lifi-targets.ts
+      - signer/src/lifi_targets.rs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
