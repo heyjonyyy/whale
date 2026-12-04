@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    uses: jesuisjony/binah/.github/workflows/gate.yml@main
+    uses: jesuisjony/binah/.github/workflows/gate.yml@6125eb4fc65f76e71529f1640f378f93988e689d # v1
     with:
       setup: node-pnpm rust
 
