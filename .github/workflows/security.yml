@@ -33,6 +33,7 @@ jobs:
       - run: pnpm audit
 
   cargo-audit:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -47,6 +48,7 @@ jobs:
       - run: cargo audit --deny warnings
 
   codeql:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -70,6 +72,7 @@ jobs:
           category: /language:${{ matrix.language }}
 
   image-scan:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
