@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/whale-logo-light.svg">
+    <img alt="Whale" src="assets/brand/whale-logo.svg" width="280">
+  </picture>
+</p>
+
 # Whale
 
 Whale is a multichain wallet for AI agents. Grok, Claude, Hermes, and other hosts can quote, swap, bridge, check a balance, and transfer through one command shape. Strategies such as a listing sniper stay outside the wallet and call in.

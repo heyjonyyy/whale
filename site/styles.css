@@ -178,6 +178,38 @@ pre,
   height: 63px;
 }
 
+.logo img {
+  display: block;
+  width: auto;
+}
+
+.nav .logo img {
+  height: 40px;
+}
+
+.footer-row .logo img {
+  height: 24px;
+}
+
+.logo .logo-for-dark,
+:root[data-theme="dark"] .logo .logo-for-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .logo .logo-for-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .logo .logo-for-light {
+    display: none;
+  }
+
+  :root:not([data-theme]) .logo .logo-for-dark {
+    display: block;
+  }
+}
+
 .logo {
   font-size: 22px;
   font-weight: 300;
