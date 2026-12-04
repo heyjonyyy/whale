@@ -36,6 +36,7 @@ Every claim must match the code on `main`. Change `../design/README.md` in the s
 - `fonts/`: Geist and Geist Mono 1.9.2 from github.com/vercel/geist-font, under the SIL Open Font License (`fonts/OFL.txt`).
 - `assets/icons.svg`: icons from Phosphor Icons 2.1.1, under the MIT License (`assets/icons-LICENSE.txt`). The `sun`, `moon` and `coffee` symbols were drawn for this site.
 - `assets/logos/`: copied from `../design/logos`. See "Logo sources" in `../design/README.md`.
+- `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest`, `social-preview.png` and `assets/whale-logo*.svg`: copied from `../assets/brand`. See `../assets/brand/README-brand.md`.
 - `assets/whale.svg`: the hero drawing, exported from the `WhaleBreachSketch` frame in `../design/whale.pen` (640×420, each path scaled from its geometry bounds into its node box, coordinates rounded to 0.1px).
 
 ## Support
